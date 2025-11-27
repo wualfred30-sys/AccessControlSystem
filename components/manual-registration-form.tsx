@@ -1,58 +1,148 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { ArrowLeft, Camera, Upload, Check } from 'lucide-react'
+import type React from "react"
+import { useState, useRef } from "react"
+import { ArrowLeft, Camera, Upload, Calendar, ChevronDown, User } from "lucide-react"
 
-interface ManualRegistrationFormProps {
-  onSubmit: (data: any) => void
-  onBack: () => void
+interface RegistrationData {
+  fullName: string
+  dateOfBirth: string
+  gender: string
+  genderOther: string
+  street: string
+  barangay: string
+  city: string
+  province: string
+  zipCode: string
+  beneficiaryName: string
+  beneficiaryRelationship: string
+  beneficiaryContact: string
+  validIdPhoto: File | null
+  selfiePhoto: File | null
+  agreeToPolicy: boolean
 }
 
-export function ManualRegistrationForm({
-  onSubmit,
-  onBack,
-}: ManualRegistrationFormProps) {
-  const [formData, setFormData] = useState({
-    fullName: '',
-    dateOfBirth: '',
-    profession: '',
-    photo: null as File | null,
-    document: null as File | null,
+interface ManualRegistrationFormProps {
+  onSubmit: (data: Partial<RegistrationData>) => void
+  onBack: () => void
+  initialData?: Partial<RegistrationData>
+}
+
+export function ManualRegistrationForm({ onSubmit, onBack, initialData }: ManualRegistrationFormProps) {
+  const [formData, setFormData] = useState<RegistrationData>({
+    fullName: initialData?.fullName || "",
+    dateOfBirth: initialData?.dateOfBirth || "",
+    gender: initialData?.gender || "",
+    genderOther: initialData?.genderOther || "",
+    street: initialData?.street || "",
+    barangay: initialData?.barangay || "",
+    city: initialData?.city || "",
+    province: initialData?.province || "",
+    zipCode: initialData?.zipCode || "",
+    beneficiaryName: initialData?.beneficiaryName || "",
+    beneficiaryRelationship: initialData?.beneficiaryRelationship || "",
+    beneficiaryContact: initialData?.beneficiaryContact || "",
+    validIdPhoto: null,
+    selfiePhoto: null,
     agreeToPolicy: false,
   })
 
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const [validIdPreview, setValidIdPreview] = useState<string | null>(null)
+  const [selfiePreview, setSelfiePreview] = useState<string | null>(null)
+  const [showIdCamera, setShowIdCamera] = useState(false)
+  const [showSelfieCamera, setShowSelfieCamera] = useState(false)
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target
+  const validIdInputRef = useRef<HTMLInputElement>(null)
+  const selfieInputRef = useRef<HTMLInputElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target
+    const checked = (e.target as HTMLInputElement).checked
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: type === "checkbox" ? checked : value,
     }))
   }
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleValidIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
-      setFormData((prev) => ({ ...prev, photo: file }))
+      setFormData((prev) => ({ ...prev, validIdPhoto: file }))
       const reader = new FileReader()
-      reader.onloadend = () => {
-        setPhotoPreview(reader.result as string)
-      }
+      reader.onloadend = () => setValidIdPreview(reader.result as string)
       reader.readAsDataURL(file)
     }
   }
 
-  const handleDocumentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSelfieChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
-      setFormData((prev) => ({ ...prev, document: file }))
+      setFormData((prev) => ({ ...prev, selfiePhoto: file }))
+      const reader = new FileReader()
+      reader.onloadend = () => setSelfiePreview(reader.result as string)
+      reader.readAsDataURL(file)
     }
+  }
+
+  // Basic camera functionality
+  const startCamera = async (type: "id" | "selfie") => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: type === "selfie" ? "user" : "environment" },
+      })
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        videoRef.current.play()
+      }
+      if (type === "id") setShowIdCamera(true)
+      else setShowSelfieCamera(true)
+    } catch (err) {
+      console.error("Camera access denied:", err)
+    }
+  }
+
+  const capturePhoto = (type: "id" | "selfie") => {
+    if (videoRef.current && canvasRef.current) {
+      const context = canvasRef.current.getContext("2d")
+      canvasRef.current.width = videoRef.current.videoWidth
+      canvasRef.current.height = videoRef.current.videoHeight
+      context?.drawImage(videoRef.current, 0, 0)
+
+      canvasRef.current.toBlob((blob) => {
+        if (blob) {
+          const file = new File([blob], `${type}-capture.jpg`, { type: "image/jpeg" })
+          const url = URL.createObjectURL(blob)
+
+          if (type === "id") {
+            setFormData((prev) => ({ ...prev, validIdPhoto: file }))
+            setValidIdPreview(url)
+            setShowIdCamera(false)
+          } else {
+            setFormData((prev) => ({ ...prev, selfiePhoto: file }))
+            setSelfiePreview(url)
+            setShowSelfieCamera(false)
+          }
+
+          // Stop camera
+          const stream = videoRef.current?.srcObject as MediaStream
+          stream?.getTracks().forEach((track) => track.stop())
+        }
+      }, "image/jpeg")
+    }
+  }
+
+  const closeCamera = () => {
+    const stream = videoRef.current?.srcObject as MediaStream
+    stream?.getTracks().forEach((track) => track.stop())
+    setShowIdCamera(false)
+    setShowSelfieCamera(false)
   }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.agreeToPolicy && formData.fullName && formData.dateOfBirth && formData.profession) {
+    if (isFormValid) {
       onSubmit(formData)
     }
   }
@@ -60,18 +150,52 @@ export function ManualRegistrationForm({
   const isFormValid =
     formData.fullName &&
     formData.dateOfBirth &&
-    formData.profession &&
-    formData.photo &&
-    formData.document &&
+    formData.gender &&
+    (formData.gender !== "other" || formData.genderOther) &&
+    formData.street &&
+    formData.city &&
+    formData.province &&
+    formData.zipCode &&
+    formData.beneficiaryName &&
+    formData.beneficiaryRelationship &&
+    formData.validIdPhoto &&
+    formData.selfiePhoto &&
     formData.agreeToPolicy
+
+  // Camera Modal
+  if (showIdCamera || showSelfieCamera) {
+    return (
+      <div className="fixed inset-0 bg-black z-50 flex flex-col">
+        <div className="flex items-center justify-between p-4 bg-black/80">
+          <button onClick={closeCamera} className="text-white p-2">
+            <ArrowLeft className="w-6 h-6" />
+          </button>
+          <span className="text-white font-medium">{showIdCamera ? "Capture Valid ID" : "Take Selfie"}</span>
+          <div className="w-10" />
+        </div>
+        <div className="flex-1 flex items-center justify-center">
+          <video ref={videoRef} className="max-w-full max-h-full" autoPlay playsInline />
+        </div>
+        <div className="p-6 flex justify-center">
+          <button
+            onClick={() => capturePhoto(showIdCamera ? "id" : "selfie")}
+            className="w-16 h-16 rounded-full bg-white border-4 border-[#32b3ef] flex items-center justify-center"
+          >
+            <div className="w-12 h-12 rounded-full bg-[#32b3ef]" />
+          </button>
+        </div>
+        <canvas ref={canvasRef} className="hidden" />
+      </div>
+    )
+  }
 
   return (
     <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-white dark:bg-slate-950">
-      <div className="fixed inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#2BBCEE]/8 to-transparent dark:from-[#2BBCEE]/15 dark:to-transparent pointer-events-none"></div>
+      <div className="fixed inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#32b3ef]/8 to-transparent dark:from-[#32b3ef]/15 dark:to-transparent pointer-events-none"></div>
 
       <main className="relative z-10 flex flex-col items-center flex-grow">
         <div className="w-full max-w-md">
-          {/* Top App Bar */}
+          {/* Header */}
           <div className="flex items-center p-4 border-b border-[#E5E7EB] dark:border-slate-800">
             <button
               onClick={onBack}
@@ -79,152 +203,340 @@ export function ManualRegistrationForm({
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
-            <h1 className="flex-1 text-lg font-bold text-[#212121] dark:text-white">
-              Create Your Account
-            </h1>
+            <h1 className="flex-1 text-lg font-bold text-[#212121] dark:text-white">Complete Registration</h1>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4 pt-0">
-            {/* Full Name */}
-            <label className="flex flex-col pt-4">
-              <p className="pb-2 text-sm font-medium text-[#212121] dark:text-slate-200">
-                Full Name
-              </p>
-              <input
-                type="text"
-                name="fullName"
-                value={formData.fullName}
-                onChange={handleInputChange}
-                placeholder="Enter your full name"
-                className="h-12 w-full flex-1 resize-none overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] p-3 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#2BBCEE] focus:outline-0 focus:ring-2 focus:ring-[#2BBCEE]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white dark:placeholder:text-slate-500 transition-all"
-              />
-            </label>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4">
+            {/* Personal Information Section */}
+            <div className="space-y-4">
+              <h2 className="text-base font-bold text-[#212121] dark:text-white">Personal Information</h2>
 
-            {/* Date of Birth */}
-            <label className="flex flex-col">
-              <p className="pb-2 text-sm font-medium text-[#212121] dark:text-slate-200">
-                Date of Birth
-              </p>
-              <div className="relative flex w-full flex-1 items-stretch">
+              {/* Full Name */}
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">Full Name</label>
                 <input
-                  type="date"
-                  name="dateOfBirth"
-                  value={formData.dateOfBirth}
+                  type="text"
+                  name="fullName"
+                  value={formData.fullName}
                   onChange={handleInputChange}
-                  className="h-12 w-full flex-1 resize-none overflow-hidden rounded-l-lg border border-r-0 border-[#E5E7EB] bg-[#f6f6f8] p-3 pr-2 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#2BBCEE] focus:outline-0 focus:ring-2 focus:ring-[#2BBCEE]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white dark:placeholder:text-slate-500 transition-all"
+                  placeholder="Enter your full name"
+                  className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all"
                 />
-                <div className="flex items-center justify-center rounded-r-lg border border-l-0 border-[#E5E7EB] bg-[#f6f6f8] px-3 text-[#6D6D6D] dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
-                  📅
+              </div>
+
+              {/* Date of Birth */}
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">
+                  Date of Birth
+                </label>
+                <div className="relative">
+                  <input
+                    type="date"
+                    name="dateOfBirth"
+                    value={formData.dateOfBirth}
+                    onChange={handleInputChange}
+                    className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 pr-10 text-sm text-[#212121] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                  />
+                  <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#6D6D6D] pointer-events-none" />
                 </div>
               </div>
-            </label>
 
-            {/* Profession */}
-            <label className="flex flex-col">
-              <p className="pb-2 text-sm font-medium text-[#212121] dark:text-slate-200">
-                Profession
-              </p>
-              <input
-                type="text"
-                name="profession"
-                value={formData.profession}
-                onChange={handleInputChange}
-                placeholder="Enter your profession"
-                className="h-12 w-full flex-1 resize-none overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] p-3 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#2BBCEE] focus:outline-0 focus:ring-2 focus:ring-[#2BBCEE]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white dark:placeholder:text-slate-500 transition-all"
-              />
-            </label>
-
-            {/* Image Upload Area */}
-            <label className="flex cursor-pointer flex-col items-center gap-4 rounded-lg border-2 border-dashed border-[#E5E7EB] px-6 py-10 text-center dark:border-slate-700 hover:border-[#2BBCEE] dark:hover:border-[#2BBCEE] hover:bg-[#2BBCEE]/5 dark:hover:bg-[#2BBCEE]/10 transition-all">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoChange}
-                className="hidden"
-              />
-              {photoPreview ? (
-                <div className="relative w-full">
-                  <img
-                    src={photoPreview || "/placeholder.svg"}
-                    alt="Preview"
-                    className="w-20 h-20 rounded-full object-cover mx-auto"
-                  />
-                  <div className="mt-2 text-center">
-                    <p className="text-sm font-medium text-[#212121] dark:text-white">
-                      Photo selected ✓
-                    </p>
-                  </div>
+              {/* Gender */}
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">Gender</label>
+                <div className="relative">
+                  <select
+                    name="gender"
+                    value={formData.gender}
+                    onChange={handleInputChange}
+                    className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 pr-10 text-sm text-[#212121] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all appearance-none"
+                  >
+                    <option value="">Select gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                    <option value="prefer-not-to-say">Prefer not to say</option>
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#6D6D6D] pointer-events-none" />
                 </div>
-              ) : (
-                <>
-                  <div className="flex items-center justify-center rounded-full bg-[#2BBCEE]/10 p-4 text-[#2BBCEE] dark:bg-[#2BBCEE]/20">
-                    <Camera className="w-8 h-8" />
-                  </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <p className="text-base font-bold text-[#212121] dark:text-white">
-                      Upload a clear picture of yourself
-                    </p>
-                    <p className="text-xs text-[#6D6D6D] dark:text-slate-400">
-                      Tap here to select an image
-                    </p>
-                  </div>
-                </>
-              )}
-            </label>
+                {formData.gender === "other" && (
+                  <input
+                    type="text"
+                    name="genderOther"
+                    value={formData.genderOther}
+                    onChange={handleInputChange}
+                    placeholder="Please specify"
+                    className="mt-2 h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all"
+                  />
+                )}
+              </div>
+            </div>
 
-            {/* File Upload Button */}
-            <label>
-              <input
-                type="file"
-                onChange={handleDocumentChange}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => document.querySelector('input[type="file"]:last-of-type')?.click()}
-                className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg bg-[#2BBCEE]/10 text-sm font-bold text-[#2BBCEE] dark:bg-[#2BBCEE]/20 hover:bg-[#2BBCEE]/20 dark:hover:bg-[#2BBCEE]/30 transition-all"
-              >
-                <Upload className="w-5 h-5" />
-                <span className="truncate">
-                  {formData.document ? formData.document.name : 'Upload Beneficiary Document'}
-                </span>
-              </button>
-            </label>
+            {/* Address Section (Philippine Standard) */}
+            <div className="space-y-4 pt-4 border-t border-[#E5E7EB] dark:border-slate-700">
+              <h2 className="text-base font-bold text-[#212121] dark:text-white">Address</h2>
 
-            {/* Checkbox */}
-            <div className="flex items-center space-x-2 pt-2">
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">
+                  Street / House No. / Building
+                </label>
+                <input
+                  type="text"
+                  name="street"
+                  value={formData.street}
+                  onChange={handleInputChange}
+                  placeholder="Enter street address"
+                  className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">Barangay</label>
+                <input
+                  type="text"
+                  name="barangay"
+                  value={formData.barangay}
+                  onChange={handleInputChange}
+                  placeholder="Enter barangay"
+                  className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">
+                    City / Municipality
+                  </label>
+                  <input
+                    type="text"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleInputChange}
+                    placeholder="Enter city"
+                    className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">Province</label>
+                  <input
+                    type="text"
+                    name="province"
+                    value={formData.province}
+                    onChange={handleInputChange}
+                    placeholder="Enter province"
+                    className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">ZIP Code</label>
+                <input
+                  type="text"
+                  name="zipCode"
+                  value={formData.zipCode}
+                  onChange={handleInputChange}
+                  placeholder="Enter ZIP code"
+                  className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Beneficiary Section (Philippine Standard) */}
+            <div className="space-y-4 pt-4 border-t border-[#E5E7EB] dark:border-slate-700">
+              <h2 className="text-base font-bold text-[#212121] dark:text-white">Beneficiary Information</h2>
+
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">
+                  Beneficiary Full Name
+                </label>
+                <input
+                  type="text"
+                  name="beneficiaryName"
+                  value={formData.beneficiaryName}
+                  onChange={handleInputChange}
+                  placeholder="Enter beneficiary's full name"
+                  className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">
+                  Relationship
+                </label>
+                <div className="relative">
+                  <select
+                    name="beneficiaryRelationship"
+                    value={formData.beneficiaryRelationship}
+                    onChange={handleInputChange}
+                    className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 pr-10 text-sm text-[#212121] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all appearance-none"
+                  >
+                    <option value="">Select relationship</option>
+                    <option value="spouse">Spouse</option>
+                    <option value="parent">Parent</option>
+                    <option value="child">Child</option>
+                    <option value="sibling">Sibling</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#6D6D6D] pointer-events-none" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">
+                  Contact Number
+                </label>
+                <input
+                  type="tel"
+                  name="beneficiaryContact"
+                  value={formData.beneficiaryContact}
+                  onChange={handleInputChange}
+                  placeholder="e.g., 09XX XXX XXXX"
+                  className="h-12 w-full rounded-lg border border-[#E5E7EB] bg-[#f6f6f8] px-4 text-sm text-[#212121] placeholder:text-[#6D6D6D] focus:border-[#32b3ef] focus:outline-0 focus:ring-2 focus:ring-[#32b3ef]/20 dark:border-slate-700 dark:bg-slate-900/50 dark:text-white transition-all"
+                />
+              </div>
+            </div>
+
+            {/* ID Verification Section */}
+            <div className="space-y-4 pt-4 border-t border-[#E5E7EB] dark:border-slate-700">
+              <h2 className="text-base font-bold text-[#212121] dark:text-white">ID Verification</h2>
+
+              {/* Valid ID Upload */}
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">
+                  Valid Government ID
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleValidIdChange}
+                  className="hidden"
+                  ref={validIdInputRef}
+                />
+
+                {validIdPreview ? (
+                  <div className="relative rounded-lg border border-[#E5E7EB] overflow-hidden">
+                    <img
+                      src={validIdPreview || "/placeholder.svg"}
+                      alt="ID Preview"
+                      className="w-full h-40 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setValidIdPreview(null)
+                        setFormData((prev) => ({ ...prev, validIdPhoto: null }))
+                      }}
+                      className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full"
+                    >
+                      <ArrowLeft className="w-4 h-4 rotate-45" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startCamera("id")}
+                      className="flex-1 h-12 flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#E5E7EB] text-[#6D6D6D] hover:border-[#32b3ef] hover:text-[#32b3ef] transition-all"
+                    >
+                      <Camera className="w-5 h-5" />
+                      <span>Take Photo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => validIdInputRef.current?.click()}
+                      className="flex-1 h-12 flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#E5E7EB] text-[#6D6D6D] hover:border-[#32b3ef] hover:text-[#32b3ef] transition-all"
+                    >
+                      <Upload className="w-5 h-5" />
+                      <span>Upload</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Selfie Upload */}
+              <div>
+                <label className="block text-sm font-medium text-[#212121] dark:text-slate-200 mb-2">
+                  Selfie Photo
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleSelfieChange}
+                  className="hidden"
+                  ref={selfieInputRef}
+                />
+
+                {selfiePreview ? (
+                  <div className="relative rounded-lg border border-[#E5E7EB] overflow-hidden">
+                    <img
+                      src={selfiePreview || "/placeholder.svg"}
+                      alt="Selfie Preview"
+                      className="w-full h-40 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelfiePreview(null)
+                        setFormData((prev) => ({ ...prev, selfiePhoto: null }))
+                      }}
+                      className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full"
+                    >
+                      <ArrowLeft className="w-4 h-4 rotate-45" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startCamera("selfie")}
+                      className="flex-1 h-12 flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#E5E7EB] text-[#6D6D6D] hover:border-[#32b3ef] hover:text-[#32b3ef] transition-all"
+                    >
+                      <User className="w-5 h-5" />
+                      <span>Take Selfie</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selfieInputRef.current?.click()}
+                      className="flex-1 h-12 flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#E5E7EB] text-[#6D6D6D] hover:border-[#32b3ef] hover:text-[#32b3ef] transition-all"
+                    >
+                      <Upload className="w-5 h-5" />
+                      <span>Upload</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Agreement Checkbox */}
+            <div className="flex items-start gap-3 pt-4">
               <input
                 type="checkbox"
-                id="terms"
                 name="agreeToPolicy"
                 checked={formData.agreeToPolicy}
                 onChange={handleInputChange}
-                className="h-4 w-4 rounded border-[#E5E7EB] text-[#2BBCEE] focus:ring-[#2BBCEE]/50 dark:border-slate-600 dark:bg-slate-900/50 cursor-pointer"
+                className="mt-1 h-4 w-4 rounded border-[#E5E7EB] text-[#32b3ef] focus:ring-[#32b3ef]/50 cursor-pointer"
               />
-              <label
-                htmlFor="terms"
-                className="text-sm text-[#6D6D6D] dark:text-slate-300"
-              >
-                I agree to the{' '}
-                <a href="#" className="font-medium text-[#2BBCEE] underline hover:text-[#2BBCEE]/80">
-                  Privacy and Policy
+              <p className="text-sm text-[#6D6D6D] dark:text-slate-400">
+                I agree to the{" "}
+                <a href="#" className="font-medium text-[#32b3ef] underline hover:text-[#32b3ef]/80">
+                  Privacy Policy
+                </a>{" "}
+                and{" "}
+                <a href="#" className="font-medium text-[#32b3ef] underline hover:text-[#32b3ef]/80">
+                  Terms of Service
                 </a>
-              </label>
+              </p>
             </div>
 
-            {/* Spacer to push CTA to bottom */}
-            <div className="flex-grow"></div>
-
-            {/* CTA Button */}
-            <div className="pt-6 pb-4">
-              <button
-                type="submit"
-                disabled={!isFormValid}
-                className="h-12 w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-[#2BBCEE] text-sm font-bold text-white shadow-lg shadow-[#2BBCEE]/30 hover:bg-[#20a8d8] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-              >
-                <span className="truncate">Complete Registration</span>
-              </button>
-            </div>
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={!isFormValid}
+              className="h-12 w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-[#32b3ef] text-sm font-bold text-white shadow-lg shadow-[#32b3ef]/30 hover:bg-[#2ca3db] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            >
+              Complete Registration
+            </button>
           </form>
         </div>
       </main>

@@ -1,8 +1,9 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
-import Image from 'next/image'
+import type React from "react"
+
+import { useState } from "react"
+import { ArrowLeft } from "lucide-react"
 
 interface EnterCodeManuallyProps {
   onSubmitCode?: (code: string) => void
@@ -10,43 +11,32 @@ interface EnterCodeManuallyProps {
 }
 
 export function EnterCodeManually({ onSubmitCode, onBack }: EnterCodeManuallyProps) {
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState("")
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (code.trim()) {
       onSubmitCode?.(code)
-      setCode('')
+      setCode("")
     }
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-t from-[#2BBCEE]/10 to-[#f6f6f8]">
+    <div className="flex flex-col min-h-screen bg-gradient-to-t from-[#32b3ef]/10 to-[#f6f6f8]">
       {/* Header */}
       <header className="flex items-center justify-between px-6 py-6">
-        <button
-          onClick={onBack}
-          className="p-2 hover:bg-[#E5E7EB] rounded-lg transition-colors"
-          aria-label="Go back"
-        >
+        <button onClick={onBack} className="p-2 hover:bg-[#E5E7EB] rounded-lg transition-colors" aria-label="Go back">
           <ArrowLeft className="w-6 h-6 text-[#212121]" />
         </button>
-        <h2 className="text-lg font-semibold text-[#212121]">
-          Enter Your Code
-        </h2>
+        <h2 className="text-lg font-semibold text-[#212121]">Enter Your Code</h2>
         <div className="w-10" />
       </header>
 
       {/* Logo Section */}
       <div className="flex justify-center pt-4 pb-8">
         <div className="flex items-center gap-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#2BBCEE]">
-            <svg
-              className="w-6 h-6 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#32b3ef]">
+            <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -64,29 +54,25 @@ export function EnterCodeManually({ onSubmitCode, onBack }: EnterCodeManuallyPro
         <div className="w-full max-w-md">
           {/* Heading */}
           <div className="text-center mb-8">
-            <h1 className="text-[32px] font-bold text-[#212121] leading-tight mb-2">
-              Enter Your Code Manually
-            </h1>
+            <h1 className="text-[32px] font-bold text-[#212121] leading-tight mb-2">Enter Your Code Manually</h1>
           </div>
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="flex flex-col">
-              <label className="text-base font-medium text-[#212121] mb-2">
-                Registration Code
-              </label>
+              <label className="text-base font-medium text-[#212121] mb-2">Registration Code</label>
               <input
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder="Enter Registration Code"
-                className="w-full h-16 px-4 py-3 rounded-xl border border-[#E5E7EB] bg-white text-[#212121] placeholder:text-[#6D6D6D] focus:outline-none focus:ring-2 focus:ring-[#2BBCEE] focus:ring-offset-0 transition-all"
+                className="w-full h-16 px-4 py-3 rounded-xl border border-[#E5E7EB] bg-white text-[#212121] placeholder:text-[#6D6D6D] focus:outline-none focus:ring-2 focus:ring-[#32b3ef] focus:ring-offset-0 transition-all"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full h-12 rounded-xl bg-[#2BBCEE] text-white font-semibold text-base hover:bg-[#2BBCEE]/90 transition-colors flex items-center justify-center gap-2 mt-8"
+              className="w-full h-12 rounded-xl bg-[#32b3ef] text-white font-semibold text-base hover:bg-[#32b3ef]/90 transition-colors flex items-center justify-center gap-2 mt-8"
             >
               <span>Submit Code</span>
             </button>

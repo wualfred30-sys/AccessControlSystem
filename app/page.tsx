@@ -1,136 +1,134 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { JoinScreen } from '@/components/join-screen'
-import { ManualRegistrationForm } from '@/components/manual-registration-form'
-import { QRCodeScanner } from '@/components/qr-code-scanner'
-import { IDScanner } from '@/components/id-scanner'
-import { SuccessScreen } from '@/components/success-screen'
-import { LoginScreen } from '@/components/login-screen'
-import { EnterCodeManually } from '@/components/enter-code-manually'
+import { useState } from "react"
+import { LoginScreen } from "@/components/login-screen"
+import { SocialAuthForm } from "@/components/social-auth-form"
+import { ManualRegistrationForm } from "@/components/manual-registration-form"
+import { QRCodeScanner } from "@/components/qr-code-scanner"
+import { SuccessScreen } from "@/components/success-screen"
 
-type RegistrationStep = 'login' | 'join' | 'manual' | 'qr' | 'id' | 'success' | 'enterCode'
+type RegistrationStep = "login" | "socialAuth" | "register" | "qrCode" | "success"
+type AuthProvider = "facebook" | "google" | "email"
 
 interface RegistrationData {
+  // Auth data
+  authProvider: AuthProvider | null
+  email: string
+  phone: string
+  password: string
+  // Personal data
   fullName: string
   dateOfBirth: string
-  profession: string
-  photo: File | null
-  document: File | null
+  gender: string
+  genderOther: string
+  // Address data (Philippine standard)
+  street: string
+  barangay: string
+  city: string
+  province: string
+  zipCode: string
+  // Beneficiary data (Philippine standard)
+  beneficiaryName: string
+  beneficiaryRelationship: string
+  beneficiaryContact: string
+  // Documents
+  validIdPhoto: File | null
+  selfiePhoto: File | null
+  // Agreement
   agreeToPolicy: boolean
 }
 
+const initialRegistrationData: RegistrationData = {
+  authProvider: null,
+  email: "",
+  phone: "",
+  password: "",
+  fullName: "",
+  dateOfBirth: "",
+  gender: "",
+  genderOther: "",
+  street: "",
+  barangay: "",
+  city: "",
+  province: "",
+  zipCode: "",
+  beneficiaryName: "",
+  beneficiaryRelationship: "",
+  beneficiaryContact: "",
+  validIdPhoto: null,
+  selfiePhoto: null,
+  agreeToPolicy: false,
+}
+
 export default function Home() {
-  const [currentStep, setCurrentStep] = useState<RegistrationStep>('join')
-  const [registrationData, setRegistrationData] = useState<RegistrationData>({
-    fullName: '',
-    dateOfBirth: '',
-    profession: '',
-    photo: null,
-    document: null,
-    agreeToPolicy: false,
-  })
+  const [currentStep, setCurrentStep] = useState<RegistrationStep>("login")
+  const [authProvider, setAuthProvider] = useState<AuthProvider | null>(null)
+  const [registrationData, setRegistrationData] = useState<RegistrationData>(initialRegistrationData)
 
-  const handleLoginStart = () => {
-    setCurrentStep('login')
+  const handleSocialAuth = (provider: AuthProvider) => {
+    setAuthProvider(provider)
+    setCurrentStep("socialAuth")
   }
 
-  const handleEmailSignIn = () => {
-    setCurrentStep('enterCode')
+  const handleSocialAuthSubmit = (data: { email?: string; phone?: string; password?: string }) => {
+    setRegistrationData((prev) => ({
+      ...prev,
+      authProvider,
+      email: data.email || "",
+      phone: data.phone || "",
+      password: data.password || "",
+    }))
+    setCurrentStep("register")
   }
 
-  const handleCodeSubmit = (code: string) => {
-    console.log('Code submitted:', code)
-    setCurrentStep('join')
+  const handleRegistrationSubmit = (data: Partial<RegistrationData>) => {
+    setRegistrationData((prev) => ({ ...prev, ...data }))
+    setCurrentStep("qrCode")
   }
 
-  const handleManualRegistration = () => {
-    setCurrentStep('manual')
+  const handleQRComplete = () => {
+    setCurrentStep("success")
   }
 
-  const handleQRCodeRegistration = () => {
-    setCurrentStep('qr')
+  const handleSkipQR = () => {
+    setCurrentStep("success")
   }
 
-  const handleGovernmentIDRegistration = () => {
-    setCurrentStep('id')
-  }
-
-  const handleBack = () => {
-    setCurrentStep('join')
-  }
-
-  const handleRegistrationSubmit = (data: RegistrationData) => {
-    setRegistrationData(data)
-    setCurrentStep('success')
-  }
-
-  const handleQRCodeComplete = () => {
-    setCurrentStep('success')
-  }
-
-  const handleIDScanComplete = () => {
-    setCurrentStep('success')
-  }
-
+  // Reset and go back to login
   const handleExploreDashboard = () => {
-    // Navigate to dashboard or reset
-    setCurrentStep('join')
-    setRegistrationData({
-      fullName: '',
-      dateOfBirth: '',
-      profession: '',
-      photo: null,
-      document: null,
-      agreeToPolicy: false,
-    })
+    setCurrentStep("login")
+    setAuthProvider(null)
+    setRegistrationData(initialRegistrationData)
   }
 
   return (
     <main className="bg-gradient-to-br from-[#f6f6f8] to-[#f0f0f2] dark:from-slate-950 dark:to-slate-900 min-h-screen">
-      {currentStep === 'login' && (
-        <LoginScreen 
-          onEmailSignIn={handleEmailSignIn}
-          onBack={() => setCurrentStep('join')}
+      {currentStep === "login" && (
+        <LoginScreen
+          onFacebookSignIn={() => handleSocialAuth("facebook")}
+          onGoogleSignIn={() => handleSocialAuth("google")}
+          onEmailSignIn={() => handleSocialAuth("email")}
         />
       )}
-      {currentStep === 'enterCode' && (
-        <EnterCodeManually
-          onSubmitCode={handleCodeSubmit}
-          onBack={() => setCurrentStep('login')}
+      {currentStep === "socialAuth" && authProvider && (
+        <SocialAuthForm
+          provider={authProvider}
+          onSubmit={handleSocialAuthSubmit}
+          onBack={() => setCurrentStep("login")}
         />
       )}
-      {currentStep === 'join' && (
-        <JoinScreen
-          onManualRegister={handleManualRegistration}
-          onQRCodeRegister={handleQRCodeRegistration}
-          onGovernmentIDRegister={handleGovernmentIDRegistration}
-          onLoginClick={handleLoginStart}
-        />
-      )}
-      {currentStep === 'manual' && (
+      {currentStep === "register" && (
         <ManualRegistrationForm
           onSubmit={handleRegistrationSubmit}
-          onBack={handleBack}
+          onBack={() => setCurrentStep("socialAuth")}
+          initialData={registrationData}
         />
       )}
-      {currentStep === 'qr' && (
-        <QRCodeScanner
-          onComplete={handleQRCodeComplete}
-          onBack={handleBack}
-        />
+      {currentStep === "qrCode" && (
+        <QRCodeScanner onComplete={handleQRComplete} onSkip={handleSkipQR} onBack={() => setCurrentStep("register")} />
       )}
-      {currentStep === 'id' && (
-        <IDScanner
-          onComplete={handleIDScanComplete}
-          onBack={handleBack}
-        />
-      )}
-      {currentStep === 'success' && (
-        <SuccessScreen
-          onExplore={handleExploreDashboard}
-          registrationData={registrationData}
-        />
+      {currentStep === "success" && (
+        <SuccessScreen onExplore={handleExploreDashboard} registrationData={registrationData} />
       )}
     </main>
   )
