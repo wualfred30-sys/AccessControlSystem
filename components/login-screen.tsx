@@ -10,7 +10,7 @@ interface LoginScreenProps {
 
 export function LoginScreen({ onFacebookSignIn, onGoogleSignIn, onEmailSignIn }: LoginScreenProps) {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-[#f6f6f8] via-white to-[#32b3ef]/10 px-4 py-6">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-[#f6f6f8] via-white to-[#31b5ef]/10 px-4 py-6">
       <div className="w-full max-w-md flex flex-col items-center">
         {/* Logo */}
         <div className="mb-8 flex flex-col items-center">
@@ -26,7 +26,7 @@ export function LoginScreen({ onFacebookSignIn, onGoogleSignIn, onEmailSignIn }:
 
         {/* Heading and Subtitle */}
         <h1 className="text-3xl sm:text-4xl font-bold text-[#212121] text-center mb-2 leading-tight">
-          Get Started with <span className="text-[#32b3ef]">Fast Insure</span>
+          Get Started with <span className="text-[#31b5ef]">Fast Insure</span>
         </h1>
         <p className="text-base text-[#6D6D6D] text-center mb-8">Choose how you'd like to register</p>
 
@@ -34,7 +34,7 @@ export function LoginScreen({ onFacebookSignIn, onGoogleSignIn, onEmailSignIn }:
         <div className="w-full space-y-3 mb-6">
           <button
             onClick={onFacebookSignIn}
-            className="w-full h-12 flex items-center justify-center gap-3 rounded-lg border border-[#E5E7EB] bg-white text-[#212121] text-base font-medium hover:bg-[#f6f6f8] transition-colors"
+            className="w-full h-12 flex items-center justify-center gap-3 rounded-xl border border-[#E5E7EB] bg-white text-[#212121] text-base font-medium hover:bg-[#f6f6f8] transition-colors shadow-sm"
           >
             <svg className="w-5 h-5 text-[#1877F2]" fill="currentColor" viewBox="0 0 24 24">
               <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
@@ -44,7 +44,7 @@ export function LoginScreen({ onFacebookSignIn, onGoogleSignIn, onEmailSignIn }:
 
           <button
             onClick={onGoogleSignIn}
-            className="w-full h-12 flex items-center justify-center gap-3 rounded-lg border border-[#E5E7EB] bg-white text-[#212121] text-base font-medium hover:bg-[#f6f6f8] transition-colors"
+            className="w-full h-12 flex items-center justify-center gap-3 rounded-xl border border-[#E5E7EB] bg-white text-[#212121] text-base font-medium hover:bg-[#f6f6f8] transition-colors shadow-sm"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path
@@ -69,7 +69,7 @@ export function LoginScreen({ onFacebookSignIn, onGoogleSignIn, onEmailSignIn }:
 
           <button
             onClick={onEmailSignIn}
-            className="w-full h-12 flex items-center justify-center gap-3 rounded-lg bg-[#32b3ef] text-white text-base font-medium hover:bg-[#2ca3db] transition-colors"
+            className="w-full h-12 flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#41a1f3] via-[#31b5ef] to-[#1fcaeb] text-white text-base font-bold shadow-lg shadow-[#31b5ef]/30 hover:shadow-xl hover:shadow-[#31b5ef]/40 transition-all active:scale-[0.98]"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -86,11 +86,11 @@ export function LoginScreen({ onFacebookSignIn, onGoogleSignIn, onEmailSignIn }:
         {/* Terms notice */}
         <p className="text-[#6D6D6D] text-xs text-center max-w-xs">
           By continuing, you agree to our{" "}
-          <a href="#" className="text-[#32b3ef] underline hover:opacity-80">
+          <a href="#" className="text-[#31b5ef] underline hover:opacity-80">
             Terms of Service
           </a>{" "}
           and{" "}
-          <a href="#" className="text-[#32b3ef] underline hover:opacity-80">
+          <a href="#" className="text-[#31b5ef] underline hover:opacity-80">
             Privacy Policy
           </a>
         </p>
@@ -98,7 +98,7 @@ export function LoginScreen({ onFacebookSignIn, onGoogleSignIn, onEmailSignIn }:
         {/* Login link for returning users */}
         <p className="text-[#6D6D6D] text-sm text-center mt-8">
           Already have an account?{" "}
-          <a href="#" className="text-[#32b3ef] font-medium underline hover:opacity-80 transition-opacity">
+          <a href="#" className="text-[#31b5ef] font-medium underline hover:opacity-80 transition-opacity">
             Log In
           </a>
         </p>
