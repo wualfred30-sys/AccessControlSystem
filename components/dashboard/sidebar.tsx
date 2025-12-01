@@ -8,6 +8,7 @@ interface SidebarProps {
   onClose: () => void
   activeSection: string
   onSectionChange: (section: string) => void
+  onLogout?: () => void
 }
 
 const menuItems = [
@@ -19,7 +20,7 @@ const menuItems = [
   { id: "help", label: "Help", icon: HelpCircle },
 ]
 
-export function Sidebar({ isOpen, onClose, activeSection, onSectionChange }: SidebarProps) {
+export function Sidebar({ isOpen, onClose, activeSection, onSectionChange, onLogout }: SidebarProps) {
   return (
     <>
       {/* Overlay */}
@@ -66,7 +67,10 @@ export function Sidebar({ isOpen, onClose, activeSection, onSectionChange }: Sid
 
         {/* Logout */}
         <div className="border-t border-[#E5E7EB] dark:border-slate-800 py-4">
-          <button className="w-full flex flex-col items-center gap-1 py-3 px-2 text-[#6D6D6D] hover:text-red-500 transition-colors">
+          <button
+            onClick={onLogout}
+            className="w-full flex flex-col items-center gap-1 py-3 px-2 text-[#6D6D6D] hover:text-red-500 transition-colors"
+          >
             <LogOut className="w-6 h-6" />
             <span className="text-xs font-medium">Logout</span>
           </button>

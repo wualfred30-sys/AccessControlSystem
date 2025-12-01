@@ -34,67 +34,63 @@ export function ReviewPay({ onBack, onProceed, selectedPackage, userData }: Revi
 
   const coverage = coverageAmounts[selectedPackage.id as keyof typeof coverageAmounts] || 500000
   const basePremium = selectedPackage.price
-  const taxesFees = Math.round(basePremium * 0.12) // 12% tax
+  const taxesFees = Math.round(basePremium * 0.12)
   const total = basePremium + taxesFees
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#f6f6f8] to-white dark:from-slate-950 dark:to-slate-900 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-[#f6f6f8] to-white flex flex-col">
       {/* Header */}
-      <header className="flex items-center px-4 py-4 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
+      <header className="flex items-center px-4 py-4 bg-white border-b border-[#E5E7EB]">
         <button onClick={onBack} className="p-2 -ml-2">
-          <ArrowLeft className="w-6 h-6 text-[#212121] dark:text-white" />
+          <ArrowLeft className="w-6 h-6 text-[#212121]" />
         </button>
         <div className="flex-1 flex justify-center pr-8">
           <Image src="/images/logo.png" alt="Fast Insure" width={80} height={30} className="object-contain" />
         </div>
       </header>
 
-      {/* Progress Dots */}
-      <div className="flex justify-center gap-2 py-2">
-        <span className="w-2 h-2 rounded-full bg-[#31b5ef]" />
-        <span className="w-2 h-2 rounded-full bg-[#E5E7EB]" />
-        <span className="w-2 h-2 rounded-full bg-[#E5E7EB]" />
-        <span className="w-2 h-2 rounded-full bg-[#31b5ef]" />
-        <span className="w-2 h-2 rounded-full bg-[#E5E7EB]" />
+      <div className="flex justify-center gap-2 py-4">
+        <span className="w-2.5 h-2.5 rounded-full bg-[#31b5ef]" />
+        <span className="w-2.5 h-2.5 rounded-full bg-[#31b5ef]" />
+        <span className="w-2.5 h-2.5 rounded-full bg-[#31b5ef]" />
+        <span className="w-2.5 h-2.5 rounded-full bg-[#E5E7EB]" />
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-auto p-4 pb-32">
-        <h1 className="text-2xl font-bold text-[#212121] dark:text-white mb-1">Review & Pay</h1>
-        <p className="text-[#31b5ef] mb-6">Your Policy Summary</p>
+      <div className="flex-1 overflow-auto px-4 pb-32">
+        <h1 className="text-2xl font-bold text-[#212121] mb-1">Review & Pay</h1>
+        <p className="text-[#31b5ef] text-sm mb-6">Your Policy Summary</p>
 
         {/* Policy Details */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 mb-4 border border-[#E5E7EB] dark:border-slate-700">
-          <h3 className="font-semibold text-[#212121] dark:text-white mb-4">Policy Details Overview</h3>
+        <div className="bg-white rounded-2xl p-5 mb-4 border border-[#E5E7EB]">
+          <h3 className="font-semibold text-[#212121] mb-4">Policy Details Overview</h3>
           <div className="space-y-3">
             <div className="flex justify-between">
-              <span className="text-[#6D6D6D]">Chosen Package</span>
-              <span className="font-semibold text-[#212121] dark:text-white">{selectedPackage.name} Secure</span>
+              <span className="text-[#6D6D6D] text-sm">Chosen Package</span>
+              <span className="font-semibold text-[#212121]">{selectedPackage.name} Secure</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#6D6D6D]">Key Coverage Highlights</span>
-              <span className="font-semibold text-[#212121] dark:text-white">PHP {coverage.toLocaleString()}</span>
+              <span className="text-[#6D6D6D] text-sm">Key Coverage Highlights</span>
+              <span className="font-semibold text-[#212121]">PHP {coverage.toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#6D6D6D]">Policy Term</span>
-              <span className="font-semibold text-[#212121] dark:text-white">1 Year</span>
+              <span className="text-[#6D6D6D] text-sm">Policy Term</span>
+              <span className="font-semibold text-[#212121]">1 Year</span>
             </div>
           </div>
         </div>
 
         {/* Applicant Info */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 mb-4 border border-[#E5E7EB] dark:border-slate-700">
-          <h3 className="font-semibold text-[#212121] dark:text-white mb-4">Applicant & Beneficiary Information</h3>
+        <div className="bg-white rounded-2xl p-5 mb-4 border border-[#E5E7EB]">
+          <h3 className="font-semibold text-[#212121] mb-4">Applicant & Beneficiary Information</h3>
           <div className="space-y-3">
             <div className="flex justify-between">
-              <span className="text-[#6D6D6D]">Full Name</span>
-              <span className="font-semibold text-[#212121] dark:text-white">
-                {userData.fullName || "Juan Dela Cruz"}
-              </span>
+              <span className="text-[#6D6D6D] text-sm">Full Name</span>
+              <span className="font-semibold text-[#212121]">{userData.fullName || "Juan Dela Cruz"}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#6D6D6D]">Date of Birth</span>
-              <span className="font-semibold text-[#212121] dark:text-white">
+              <span className="text-[#6D6D6D] text-sm">Date of Birth</span>
+              <span className="font-semibold text-[#212121]">
                 {userData.dateOfBirth
                   ? new Date(userData.dateOfBirth).toLocaleDateString("en-US", {
                       month: "short",
@@ -105,9 +101,9 @@ export function ReviewPay({ onBack, onProceed, selectedPackage, userData }: Revi
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#6D6D6D]">Beneficiary</span>
-              <span className="font-semibold text-[#212121] dark:text-white">
-                {userData.beneficiaryName || "Maria Dela Cruz"} ({userData.beneficiaryRelationship || "Spouse"})
+              <span className="text-[#6D6D6D] text-sm">Beneficiary</span>
+              <span className="font-semibold text-[#212121]">
+                {userData.beneficiaryName || "Maria Dela Cruz"} ({userData.beneficiaryRelationship || "spouse"})
               </span>
             </div>
           </div>
@@ -118,14 +114,14 @@ export function ReviewPay({ onBack, onProceed, selectedPackage, userData }: Revi
           <h3 className="font-semibold mb-4">Order Summary</h3>
           <div className="space-y-3">
             <div className="flex justify-between">
-              <span className="text-white/70">Base Premium</span>
+              <span className="text-white/70 text-sm">Base Premium</span>
               <span className="font-medium">PHP {basePremium.toLocaleString()}.00</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/70">Taxes & Fees</span>
+              <span className="text-white/70 text-sm">Taxes & Fees</span>
               <span className="font-medium">PHP {taxesFees.toLocaleString()}.00</span>
             </div>
-            <div className="border-t border-white/20 my-2" />
+            <div className="border-t border-white/20 my-3" />
             <div className="flex justify-between items-center">
               <span className="font-semibold">Total Due</span>
               <span className="text-2xl font-bold text-[#31b5ef]">PHP {total.toLocaleString()}.00</span>
@@ -133,7 +129,6 @@ export function ReviewPay({ onBack, onProceed, selectedPackage, userData }: Revi
           </div>
         </div>
 
-        {/* Terms Checkbox */}
         <div className="flex items-start gap-3 mt-4">
           <input
             type="checkbox"
@@ -142,7 +137,7 @@ export function ReviewPay({ onBack, onProceed, selectedPackage, userData }: Revi
           />
           <label htmlFor="terms" className="text-sm text-[#6D6D6D]">
             I agree to the{" "}
-            <a href="#" className="text-[#31b5ef] underline">
+            <a href="#" className="text-[#31b5ef] font-medium hover:opacity-70 transition-opacity">
               Disclaimer/Terms & Conditions
             </a>
             .
@@ -151,10 +146,10 @@ export function ReviewPay({ onBack, onProceed, selectedPackage, userData }: Revi
       </div>
 
       {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border-t border-[#E5E7EB] dark:border-slate-800">
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/90 backdrop-blur-sm border-t border-[#E5E7EB]">
         <button
           onClick={onProceed}
-          className="w-full py-4 rounded-xl bg-gradient-to-r from-[#41a1f3] via-[#31b5ef] to-[#1fcaeb] text-white font-bold shadow-lg shadow-[#31b5ef]/30 hover:shadow-xl transition-all active:scale-[0.98]"
+          className="w-full py-4 rounded-xl bg-gradient-to-r from-[#41a1f3] via-[#31b5ef] to-[#1fcaeb] text-white font-bold shadow-lg shadow-[#31b5ef]/25 hover:shadow-xl transition-all active:scale-[0.98]"
         >
           Proceed to Payment
         </button>

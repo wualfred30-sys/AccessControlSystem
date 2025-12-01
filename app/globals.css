@@ -1,35 +1,31 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Brand Colors */
   --primary-accent: #32b3ef;
   --light-background: #f6f6f8;
   --primary-text: #212121;
   --secondary-text: #6d6d6d;
   --border-color: #e5e7eb;
-
-  /* Design Tokens */
   --background: oklch(1 0 0);
-  --foreground: var(--primary-text);
+  --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: var(--primary-text);
+  --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: var(--primary-text);
+  --popover-foreground: oklch(0.145 0 0);
   --primary: var(--primary-accent);
-  --primary-foreground: oklch(1 0 0);
+  --primary-foreground: oklch(0.985 0 0);
   --secondary: var(--light-background);
-  --secondary-foreground: var(--primary-text);
+  --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: var(--secondary-text);
+  --muted-foreground: oklch(0.556 0 0);
   --accent: var(--primary-accent);
-  --accent-foreground: oklch(1 0 0);
+  --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.577 0.245 27.325);
   --border: var(--border-color);
-  --input: var(--light-background);
+  --input: oklch(0.922 0 0);
   --ring: var(--primary-accent);
   --chart-1: var(--primary-accent);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -37,12 +33,12 @@
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
   --radius: 0.625rem;
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: var(--primary-text);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: var(--primary-accent);
-  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: var(--light-background);
-  --sidebar-accent-foreground: var(--primary-text);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: var(--border-color);
   --sidebar-ring: var(--primary-accent);
 }
@@ -55,13 +51,13 @@
   --popover: oklch(0.145 0 0);
   --popover-foreground: oklch(0.985 0 0);
   --primary: var(--primary-accent);
-  --primary-foreground: oklch(0.145 0 0);
+  --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
   --accent: var(--primary-accent);
-  --accent-foreground: oklch(0.145 0 0);
+  --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.396 0.141 25.723);
   --destructive-foreground: oklch(0.637 0.237 25.331);
   --border: oklch(0.269 0 0);
@@ -75,7 +71,7 @@
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: var(--primary-accent);
-  --sidebar-primary-foreground: oklch(0.145 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.269 0 0);
@@ -132,14 +128,11 @@
   }
 }
 
-/* Removed custom scrollbar styles and added styles to hide scrollbar completely while retaining function */
-/* Hide scrollbar for Chrome, Safari and Opera */
 ::-webkit-scrollbar {
   display: none;
 }
 
-/* Hide scrollbar for IE, Edge and Firefox */
 html {
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

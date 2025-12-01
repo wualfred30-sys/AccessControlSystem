@@ -86,8 +86,9 @@ export function SelectPaymentMethod({ onBack, onSelectMethod, onAddCard, totalAm
                   <p className="text-sm text-[#6D6D6D]">{method.sublabel}</p>
                 </div>
                 <div
-                  className="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors
-                  ${selectedMethod === method.id ? 'border-[#31b5ef] bg-[#31b5ef]' : 'border-[#E5E7EB]'}"
+                  className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
+                    selectedMethod === method.id ? "border-[#31b5ef] bg-[#31b5ef]" : "border-[#E5E7EB]"
+                  }`}
                 >
                   {selectedMethod === method.id && <div className="w-2.5 h-2.5 rounded-full bg-white" />}
                 </div>

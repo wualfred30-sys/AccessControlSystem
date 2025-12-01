@@ -9,8 +9,9 @@ interface Package {
   id: string
   name: string
   price: number
-  features: string[]
+  features: { icon: "shield" | "plus" | "users"; text: string }[]
   popular?: boolean
+  dark?: boolean
 }
 
 interface DashboardProps {
@@ -26,7 +27,7 @@ export function Dashboard({ userName, onPackageSelect, onLogout }: DashboardProp
   const renderContent = () => {
     switch (activeSection) {
       case "agents":
-        return <AgentDashboard onMenuClick={() => setSidebarOpen(true)} onBack={() => setActiveSection("home")} />
+        return <AgentDashboard onBack={() => setActiveSection("home")} userName={userName} />
       case "insure":
       case "home":
       default:
@@ -34,7 +35,17 @@ export function Dashboard({ userName, onPackageSelect, onLogout }: DashboardProp
           <DashboardHome
             onMenuClick={() => setSidebarOpen(true)}
             onPackageSelect={onPackageSelect}
-            onInsureNow={() => setActiveSection("insure")}
+            onInsureNow={() =>
+              onPackageSelect({
+                id: "basic",
+                name: "Basic",
+                price: 500,
+                features: [
+                  { icon: "shield", text: "Accidental Death & Disability" },
+                  { icon: "plus", text: "Medical Reimbursement" },
+                ],
+              })
+            }
             userName={userName}
           />
         )
@@ -42,16 +53,17 @@ export function Dashboard({ userName, onPackageSelect, onLogout }: DashboardProp
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen max-w-md mx-auto bg-white">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         activeSection={activeSection}
         onSectionChange={setActiveSection}
+        onLogout={onLogout}
       />
 
-      {/* Main Content Area - offset by sidebar width on large screens */}
-      <div className="flex-1 lg:ml-[100px]">{renderContent()}</div>
+      {/* Main Content Area */}
+      <div className="flex-1">{renderContent()}</div>
     </div>
   )
 }

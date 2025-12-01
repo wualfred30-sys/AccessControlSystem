@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { LoginScreen } from "@/components/login-screen"
-import { SocialAuthForm } from "@/components/social-auth-form"
 import { ManualRegistrationForm } from "@/components/manual-registration-form"
 import { QRCodeScanner } from "@/components/qr-code-scanner"
 import { Dashboard } from "@/components/dashboard"
@@ -17,7 +16,6 @@ import { PolicyStatus } from "@/components/payment/policy-status"
 
 type AppStep =
   | "login"
-  | "socialAuth"
   | "register"
   | "qrCode"
   | "dashboard"
@@ -85,6 +83,37 @@ const initialRegistrationData: RegistrationData = {
   agreeToPolicy: false,
 }
 
+const testRegistrationData: RegistrationData = {
+  authProvider: "google",
+  email: "test@example.com",
+  phone: "+63 912 345 6789",
+  password: "password123",
+  fullName: "Juan Dela Cruz",
+  dateOfBirth: "1990-01-15",
+  gender: "male",
+  genderOther: "",
+  street: "123 Rizal Street",
+  barangay: "Barangay San Antonio",
+  city: "Makati City",
+  province: "Metro Manila",
+  zipCode: "1234",
+  beneficiaryName: "Maria Dela Cruz",
+  beneficiaryRelationship: "Spouse",
+  beneficiaryContact: "+63 912 987 6543",
+  validIdPhoto: null,
+  selfiePhoto: null,
+  agreeToPolicy: true,
+}
+
+const testPackage: Package = {
+  id: "premium",
+  name: "Premium",
+  price: 1000,
+  features: ["Accidental Death", "Medical Reimbursement", "Hospital Income"],
+  popular: true,
+  coverage: 1000000,
+}
+
 export default function Home() {
   const [currentStep, setCurrentStep] = useState<AppStep>("login")
   const [authProvider, setAuthProvider] = useState<AuthProvider | null>(null)
@@ -108,20 +137,24 @@ export default function Home() {
     return result
   }
 
+  const handleDevNavigate = (step: string) => {
+    // Set test data when navigating via dev buttons
+    if (step !== "login") {
+      setRegistrationData(testRegistrationData)
+      setSelectedPackage(testPackage)
+      setTransactionId(generateTransactionId())
+    }
+    setCurrentStep(step as AppStep)
+  }
+
   // Auth handlers
   const handleSocialAuth = (provider: AuthProvider) => {
     setAuthProvider(provider)
-    setCurrentStep("socialAuth")
-  }
-
-  const handleSocialAuthSubmit = (data: { email?: string; phone?: string; password?: string }) => {
     setRegistrationData((prev) => ({
       ...prev,
-      authProvider,
-      email: data.email || "",
-      phone: data.phone || "",
-      password: data.password || "",
+      authProvider: provider,
     }))
+    // Go directly to registration form after OAuth modal completes
     setCurrentStep("register")
   }
 
@@ -191,13 +224,15 @@ export default function Home() {
 
   // Build user data for display
   const userData = {
-    fullName: registrationData.fullName,
-    dateOfBirth: registrationData.dateOfBirth,
-    address: `${registrationData.street}, ${registrationData.barangay}, ${registrationData.city}`,
-    phone: registrationData.phone,
-    email: registrationData.email,
-    beneficiaryName: registrationData.beneficiaryName,
-    beneficiaryRelationship: registrationData.beneficiaryRelationship,
+    fullName: registrationData.fullName || "Juan Dela Cruz",
+    dateOfBirth: registrationData.dateOfBirth || "1990-01-15",
+    address: registrationData.street
+      ? `${registrationData.street}, ${registrationData.barangay}, ${registrationData.city}`
+      : "123 Rizal Street, Barangay San Antonio, Makati City",
+    phone: registrationData.phone || "+63 912 345 6789",
+    email: registrationData.email || "test@example.com",
+    beneficiaryName: registrationData.beneficiaryName || "Maria Dela Cruz",
+    beneficiaryRelationship: registrationData.beneficiaryRelationship || "Spouse",
   }
 
   return (
@@ -210,17 +245,10 @@ export default function Home() {
           onEmailSignIn={() => handleSocialAuth("email")}
         />
       )}
-      {currentStep === "socialAuth" && authProvider && (
-        <SocialAuthForm
-          provider={authProvider}
-          onSubmit={handleSocialAuthSubmit}
-          onBack={() => setCurrentStep("login")}
-        />
-      )}
       {currentStep === "register" && (
         <ManualRegistrationForm
           onSubmit={handleRegistrationSubmit}
-          onBack={() => setCurrentStep("socialAuth")}
+          onBack={() => setCurrentStep("login")}
           initialData={registrationData}
         />
       )}
@@ -241,20 +269,20 @@ export default function Home() {
       {currentStep === "packageSelection" && (
         <PackageSelection onBack={() => setCurrentStep("dashboard")} onSelect={handlePackageSelect} />
       )}
-      {currentStep === "confirmDetails" && selectedPackage && (
+      {currentStep === "confirmDetails" && (
         <ConfirmDetails
           onBack={() => setCurrentStep("dashboard")}
           onProceed={handleConfirmDetailsProceed}
-          selectedPackage={selectedPackage}
+          selectedPackage={selectedPackage || testPackage}
           userData={userData}
           onChangePackage={() => setCurrentStep("packageSelection")}
         />
       )}
-      {currentStep === "reviewPay" && selectedPackage && (
+      {currentStep === "reviewPay" && (
         <ReviewPay
           onBack={() => setCurrentStep("confirmDetails")}
           onProceed={handleReviewPayProceed}
-          selectedPackage={selectedPackage}
+          selectedPackage={selectedPackage || testPackage}
           userData={userData}
         />
       )}
@@ -265,7 +293,7 @@ export default function Home() {
           onBack={() => setCurrentStep("reviewPay")}
           onSelectMethod={handleSelectPaymentMethod}
           onAddCard={handleAddCard}
-          totalAmount={totalAmount}
+          totalAmount={totalAmount || 1120}
         />
       )}
       {currentStep === "cardDetails" && (
@@ -275,12 +303,16 @@ export default function Home() {
         <ReviewPayment
           onBack={() => setCurrentStep("selectPayment")}
           onConfirm={handleConfirmPayment}
-          totalAmount={totalAmount}
+          totalAmount={totalAmount || 1120}
           paymentMethod={selectedPaymentMethod}
         />
       )}
       {currentStep === "paymentSuccess" && (
-        <PaymentSuccess onDone={handlePaymentDone} totalAmount={totalAmount} transactionId={transactionId} />
+        <PaymentSuccess
+          onDone={handlePaymentDone}
+          totalAmount={totalAmount || 1120}
+          transactionId={transactionId || "TEST-1234-ABCD"}
+        />
       )}
       {currentStep === "policyStatus" && <PolicyStatus onReturn={handleReturnToDashboard} />}
     </main>
