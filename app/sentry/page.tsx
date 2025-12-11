@@ -17,6 +17,7 @@ import {
   User,
   Calendar,
   Phone,
+  UserCheck,
 } from "lucide-react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
@@ -60,6 +61,8 @@ export default function SentryPage() {
   const [analytics, setAnalytics] = useState<Analytics>({ totalToday: 0, barangayBreakdown: [] })
   const [deleteToast, setDeleteToast] = useState<string | null>(null)
   const [selectedVisitor, setSelectedVisitor] = useState<Tenant | null>(null)
+  const [selectedVisitorDependents, setSelectedVisitorDependents] = useState<Tenant[]>([])
+  const [selectedVisitorGuardian, setSelectedVisitorGuardian] = useState<Tenant | null>(null)
 
   useEffect(() => {
     fetchVisitors()
@@ -108,6 +111,36 @@ export default function SentryPage() {
       barangayBreakdown,
     })
   }, [visitors])
+
+  useEffect(() => {
+    if (!selectedVisitor) {
+      setSelectedVisitorDependents([])
+      setSelectedVisitorGuardian(null)
+      return
+    }
+
+    const fetchRelatedVisitors = async () => {
+      const supabase = createClient()
+
+      // Fetch dependents
+      const { data: deps } = await supabase.from("tenants").select("*").eq("guardian_id", selectedVisitor.id)
+      setSelectedVisitorDependents(deps || [])
+
+      // Fetch guardian if dependent
+      if (selectedVisitor.guardian_id) {
+        const { data: guard } = await supabase
+          .from("tenants")
+          .select("*")
+          .eq("id", selectedVisitor.guardian_id)
+          .maybeSingle()
+        setSelectedVisitorGuardian(guard)
+      } else {
+        setSelectedVisitorGuardian(null)
+      }
+    }
+
+    fetchRelatedVisitors()
+  }, [selectedVisitor])
 
   const fetchVisitors = async () => {
     setIsLoadingVisitors(true)
@@ -403,9 +436,50 @@ export default function SentryPage() {
                     </div>
                   </div>
                 )}
+
+                {selectedVisitorGuardian && (
+                  <div className="flex items-center gap-3 p-3 bg-purple-50 rounded-lg border border-purple-200">
+                    <UserCheck className="h-5 w-5 text-purple-600 flex-shrink-0" />
+                    <div>
+                      <p className="text-xs text-purple-600">Guardian/Accompanying Adult</p>
+                      <p className="font-semibold text-purple-800">{selectedVisitorGuardian.tenant_name}</p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedVisitorDependents.length > 0 && (
+                  <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Users className="h-5 w-5 text-blue-600" />
+                      <p className="text-sm font-medium text-blue-800">
+                        Accompanying Dependents ({selectedVisitorDependents.length})
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      {selectedVisitorDependents.map((dep) => (
+                        <div key={dep.id} className="flex items-center justify-between text-sm bg-white p-2 rounded">
+                          <span className="font-medium text-foreground">{dep.tenant_name}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-muted-foreground">{dep.age} yrs</span>
+                            <Badge
+                              variant="outline"
+                              className={
+                                dep.dependent_type === "minor"
+                                  ? "bg-blue-100 text-blue-700 border-blue-300 text-xs"
+                                  : "bg-purple-100 text-purple-700 border-purple-300 text-xs"
+                              }
+                            >
+                              {dep.dependent_type === "minor" ? "Minor" : "Senior"}
+                            </Badge>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="flex justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-2">
                 <Badge
                   variant="outline"
                   className={
@@ -416,6 +490,18 @@ export default function SentryPage() {
                 >
                   {selectedVisitor.is_resident ? "Mabalacat Resident" : "Non-Resident"}
                 </Badge>
+                {selectedVisitor.dependent_type && (
+                  <Badge
+                    variant="outline"
+                    className={
+                      selectedVisitor.dependent_type === "minor"
+                        ? "bg-blue-100 text-blue-700 border-blue-300"
+                        : "bg-purple-100 text-purple-700 border-purple-300"
+                    }
+                  >
+                    {selectedVisitor.dependent_type === "minor" ? "Minor" : "Senior"} Dependent
+                  </Badge>
+                )}
                 <Badge variant={selectedVisitor.status === "active" ? "default" : "destructive"}>
                   {selectedVisitor.status?.toUpperCase()}
                 </Badge>

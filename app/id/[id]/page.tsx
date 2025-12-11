@@ -33,5 +33,17 @@ export default async function DigitalIDPage({ params }: PageProps) {
     )
   }
 
-  return <DigitalIDCard tenant={tenant} />
+  const { data: dependents } = await supabase
+    .from("tenants")
+    .select("*")
+    .eq("guardian_id", tenant.id)
+    .order("created_at", { ascending: true })
+
+  let guardian = null
+  if (tenant.guardian_id) {
+    const { data: guardianData } = await supabase.from("tenants").select("*").eq("id", tenant.guardian_id).maybeSingle()
+    guardian = guardianData
+  }
+
+  return <DigitalIDCard tenant={tenant} dependents={dependents || []} guardian={guardian} />
 }

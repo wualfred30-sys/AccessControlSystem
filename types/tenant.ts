@@ -11,4 +11,9 @@ export interface Tenant {
   is_resident?: boolean
   id_photo_url?: string | null
   barangay?: string | null
+  guardian_id?: string | null
+  dependent_type?: "minor" | "senior" | null
+  email?: string | null
+  date_of_birth?: string | null
+  visit_count?: number | null
 }

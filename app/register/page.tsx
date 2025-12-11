@@ -11,10 +11,11 @@ import {
   AlertTriangle,
   Users,
   UserCheck,
-  Plus,
   X,
   Baby,
   Heart,
+  CheckCircle2,
+  Plus,
 } from "lucide-react"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
@@ -94,6 +95,7 @@ export default function RegisterPage() {
   const [isScanning, setIsScanning] = useState(false)
   const [isCompressing, setIsCompressing] = useState(false)
   const [scanProgress, setScanProgress] = useState("")
+  const [scanStartTime, setScanStartTime] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [idPhotoFile, setIdPhotoFile] = useState<File | null>(null)
   const [idPhotoPreview, setIdPhotoPreview] = useState<string | null>(null)
@@ -121,6 +123,7 @@ export default function RegisterPage() {
   const [dependentIdPreview, setDependentIdPreview] = useState<string | null>(null)
   const [dependentError, setDependentError] = useState<string | null>(null)
   const [isScanningDependent, setIsScanningDependent] = useState(false)
+  const [idScanned, setIdScanned] = useState(false)
 
   const [formData, setFormData] = useState({
     tenant_name: "",
@@ -143,7 +146,9 @@ export default function RegisterPage() {
   const emailRequired = isReturningVisitor && visitCount >= 1
   const phoneRequired = isReturningVisitor && visitCount >= 1
 
-  const isAdult = formData.age && Number.parseInt(formData.age) >= 18 && Number.parseInt(formData.age) < 60
+  const isAdult = formData.age && Number.parseInt(formData.age) >= 18 && Number.parseInt(formData.age) < 60 && idScanned
+
+  const canAddDependents = isAdult
 
   const calculateAgeFromDOB = (dob: string): number | null => {
     try {
@@ -161,6 +166,34 @@ export default function RegisterPage() {
     }
   }
 
+  useEffect(() => {
+    if (!isScanning || !scanStartTime) return
+
+    const messages = [
+      { time: 0, message: "Uploading image..." },
+      { time: 1500, message: "Analyzing document..." },
+      { time: 3000, message: "Extracting text..." },
+      { time: 5000, message: "Please wait, verifying details..." },
+      { time: 8000, message: "Almost done..." },
+      { time: 12000, message: "Processing large file..." },
+    ]
+
+    const timers: NodeJS.Timeout[] = []
+
+    messages.forEach(({ time, message }) => {
+      const timer = setTimeout(() => {
+        if (isScanning) {
+          setScanProgress(message)
+        }
+      }, time)
+      timers.push(timer)
+    })
+
+    return () => {
+      timers.forEach(clearTimeout)
+    }
+  }, [isScanning, scanStartTime])
+
   const isFormValid =
     formData.tenant_name.trim() !== "" &&
     formData.age.trim() !== "" &&
@@ -168,7 +201,6 @@ export default function RegisterPage() {
     formData.province.trim() !== "" &&
     formData.cityMunicipality.trim() !== "" &&
     formData.barangay.trim() !== "" &&
-    formData.street.trim() !== "" &&
     privacyAgreed &&
     idPhotoFile !== null && // ID photo is now mandatory
     (!emailRequired || formData.email.trim() !== "") &&
@@ -352,6 +384,7 @@ export default function RegisterPage() {
         return
       }
     } else {
+      // Minor
       if (age > 17) {
         setDependentError("Minors must be 17 years or younger. Older individuals must register separately.")
         return
@@ -407,6 +440,8 @@ export default function RegisterPage() {
 
       setIsScanning(true)
       setScanProgress("Validating ID...")
+      setScanStartTime(Date.now()) // Set scan start time for progressive messages
+      setScanProgress("Uploading image...") // Initial progressive message
 
       const result = await scanID(compressedBase64)
 
@@ -466,6 +501,8 @@ export default function RegisterPage() {
         if (!full_name && !calculated_age && !city_municipality) {
           setError("Could not extract data from ID. Please fill in manually.")
         }
+
+        setIdScanned(true)
       }
     } catch (err) {
       console.error("[v0] Scan Error:", err)
@@ -474,6 +511,7 @@ export default function RegisterPage() {
       setIsCompressing(false)
       setIsScanning(false)
       setScanProgress("")
+      setScanStartTime(null) // Clear scan start time
       if (fileInputRef.current) {
         fileInputRef.current.value = ""
       }
@@ -657,27 +695,50 @@ export default function RegisterPage() {
       <Dialog open={showDependentModal} onOpenChange={setShowDependentModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {dependentType === "minor" ? (
-                <>
-                  <Baby className="h-5 w-5 text-blue-500" />
-                  Add Minor Dependent (17 & below)
-                </>
-              ) : (
-                <>
-                  <Heart className="h-5 w-5 text-purple-500" />
-                  Add Senior Dependent (60+)
-                </>
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              {dependentType === "minor"
-                ? "Enter the child's details. ID scan is optional for minors."
-                : "ID scan is MANDATORY for seniors to verify age (60+)."}
-            </DialogDescription>
+            <DialogTitle>Add Dependent</DialogTitle>
+            <DialogDescription>Select the type of dependent you want to add.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-1 p-1 bg-muted rounded-lg">
+              <button
+                type="button"
+                onClick={() => {
+                  setDependentType("minor")
+                  setDependentForm({ name: "", date_of_birth: "", age: "" })
+                  setDependentIdPhoto(null)
+                  setDependentIdPreview(null)
+                  setDependentError(null)
+                }}
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-md text-sm font-medium transition-all ${
+                  dependentType === "minor"
+                    ? "bg-background text-blue-600 shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Baby className="h-4 w-4" />
+                Minor (17 & below)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDependentType("senior")
+                  setDependentForm({ name: "", date_of_birth: "", age: "" })
+                  setDependentIdPhoto(null)
+                  setDependentIdPreview(null)
+                  setDependentError(null)
+                }}
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-md text-sm font-medium transition-all ${
+                  dependentType === "senior"
+                    ? "bg-background text-purple-600 shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Heart className="h-4 w-4" />
+                Senior (60+)
+              </button>
+            </div>
+
             {/* Hidden file input for dependent */}
             <input
               ref={dependentFileInputRef}
@@ -695,78 +756,138 @@ export default function RegisterPage() {
               </Alert>
             )}
 
-            {/* ID Scan Section - Required for Seniors, Optional for Minors */}
-            <div className="space-y-2">
-              <Button
-                type="button"
-                variant={dependentType === "senior" ? "default" : "outline"}
-                onClick={handleDependentScan}
-                disabled={isScanningDependent}
-                className="w-full"
-              >
-                {isScanningDependent ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Scanning...
-                  </>
-                ) : (
-                  <>
-                    <Camera className="mr-2 h-4 w-4" />
-                    {dependentType === "senior" ? "Scan ID (Required)" : "Scan ID (Optional)"}
-                  </>
-                )}
-              </Button>
-
-              {dependentIdPreview && (
-                <img
-                  src={dependentIdPreview || "/placeholder.svg"}
-                  alt="Dependent ID"
-                  className="w-full h-32 object-cover rounded-lg border"
-                />
-              )}
-            </div>
-
-            {/* Manual Entry - Only for Minors */}
             {dependentType === "minor" && (
-              <div className="border-t pt-4">
-                <p className="text-sm text-muted-foreground mb-3">Or enter details manually:</p>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Enter the child's details manually. ID scan is optional for minors.
+                </p>
+
+                <div className="space-y-2">
+                  <Label>Full Name *</Label>
+                  <Input
+                    placeholder="Child's full name"
+                    value={dependentForm.name}
+                    onChange={(e) => setDependentForm((prev) => ({ ...prev, name: e.target.value }))}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Date of Birth *</Label>
+                  <Input
+                    type="date"
+                    value={dependentForm.date_of_birth}
+                    onChange={handleDependentDOBChange}
+                    max={new Date().toISOString().split("T")[0]}
+                  />
+                </div>
+
+                {dependentForm.age && (
+                  <div
+                    className={`p-3 rounded-lg ${Number(dependentForm.age) <= 17 ? "bg-green-50 border border-green-200" : "bg-red-50 border border-red-200"}`}
+                  >
+                    <p className="text-sm flex items-center gap-2">
+                      {Number(dependentForm.age) <= 17 ? (
+                        <>
+                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          <span className="text-green-700">Age {dependentForm.age} - Valid minor</span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="h-4 w-4 text-red-600" />
+                          <span className="text-red-700">
+                            Age {dependentForm.age} - Adults must register individually
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
-            <div className="space-y-2">
-              <Label>Full Name *</Label>
-              <Input
-                placeholder="Child's full name"
-                value={dependentForm.name}
-                onChange={(e) => setDependentForm((prev) => ({ ...prev, name: e.target.value }))}
-                disabled={dependentType === "senior" && !dependentIdPhoto}
-              />
-            </div>
+            {dependentType === "senior" && (
+              <div className="space-y-4">
+                <div className="text-center p-4 border-2 border-dashed rounded-lg bg-purple-50 border-purple-200">
+                  <p className="text-sm text-purple-700 mb-3">Valid Government ID required to verify age (60+)</p>
 
-            <div className="space-y-2">
-              <Label>Date of Birth *</Label>
-              <Input
-                type="date"
-                value={dependentForm.date_of_birth}
-                onChange={handleDependentDOBChange}
-                disabled={dependentType === "senior"}
-                max={new Date().toISOString().split("T")[0]}
-              />
-              {dependentType === "senior" && (
-                <p className="text-xs text-muted-foreground">Date of birth is auto-filled from ID scan for seniors.</p>
-              )}
-            </div>
+                  <Button
+                    type="button"
+                    onClick={handleDependentScan}
+                    disabled={isScanningDependent}
+                    className="bg-purple-600 hover:bg-purple-700"
+                  >
+                    {isScanningDependent ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Scanning...
+                      </>
+                    ) : (
+                      <>
+                        <Camera className="mr-2 h-4 w-4" />
+                        SCAN SENIOR ID
+                      </>
+                    )}
+                  </Button>
+                </div>
 
-            {dependentForm.age && (
-              <p className="text-sm">
-                Calculated Age: <strong>{dependentForm.age} years old</strong>
-                {dependentType === "minor" && Number(dependentForm.age) <= 17 && (
-                  <span className="text-green-600 ml-2">✓ Valid minor</span>
+                {dependentIdPreview && (
+                  <img
+                    src={dependentIdPreview || "/placeholder.svg"}
+                    alt="Senior ID"
+                    className="w-full h-32 object-cover rounded-lg border"
+                  />
                 )}
-                {dependentType === "senior" && Number(dependentForm.age) >= 60 && (
-                  <span className="text-green-600 ml-2">✓ Valid senior</span>
+
+                {/* Fields only enabled after successful scan */}
+                <div className="space-y-2">
+                  <Label className={!dependentIdPhoto ? "text-muted-foreground" : ""}>Full Name</Label>
+                  <Input
+                    placeholder="Auto-filled from ID scan"
+                    value={dependentForm.name}
+                    disabled={true}
+                    className={!dependentIdPhoto ? "bg-muted" : "bg-green-50 border-green-300"}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label className={!dependentIdPhoto ? "text-muted-foreground" : ""}>Date of Birth</Label>
+                  <Input
+                    type="date"
+                    value={dependentForm.date_of_birth}
+                    disabled={true}
+                    className={!dependentIdPhoto ? "bg-muted" : "bg-green-50 border-green-300"}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Date of birth is auto-filled from ID scan for verification.
+                  </p>
+                </div>
+
+                {dependentForm.age && dependentIdPhoto && (
+                  <div
+                    className={`p-3 rounded-lg ${Number(dependentForm.age) >= 60 ? "bg-green-50 border border-green-200" : "bg-red-50 border border-red-200"}`}
+                  >
+                    <p className="text-sm flex items-center gap-2">
+                      {Number(dependentForm.age) >= 60 ? (
+                        <>
+                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          <span className="text-green-700">Age {dependentForm.age} - Verified senior</span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="h-4 w-4 text-red-600" />
+                          <span className="text-red-700">Age {dependentForm.age} - Seniors must be 60+</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
                 )}
-              </p>
+
+                {!dependentIdPhoto && (
+                  <p className="text-sm text-center text-muted-foreground">
+                    Scan the senior's ID to verify their age and auto-fill details.
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
@@ -774,7 +895,17 @@ export default function RegisterPage() {
             <Button variant="outline" onClick={() => setShowDependentModal(false)}>
               Cancel
             </Button>
-            <Button onClick={handleAddDependent}>Add Dependent</Button>
+            <Button
+              onClick={handleAddDependent}
+              disabled={
+                (dependentType === "senior" && !dependentIdPhoto) ||
+                (dependentType === "minor" &&
+                  (!dependentForm.name || !dependentForm.date_of_birth || Number(dependentForm.age) > 17)) ||
+                (dependentType === "senior" && Number(dependentForm.age) < 60)
+              }
+            >
+              {dependentType === "minor" ? "Add Minor" : "Confirm Senior Dependent"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1032,82 +1163,93 @@ export default function RegisterPage() {
                 </div>
               )}
 
-              {isAdult && (
-                <div className="border-t pt-4 mt-6">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Users className="h-5 w-5 text-primary" />
-                    <Label className="text-base font-semibold">Accompanying Dependents</Label>
-                  </div>
-
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Minors (17 & below) must be accompanied by an adult. Seniors (60+) may also be registered as
-                    dependents.
-                    <strong className="text-foreground"> ID verification is mandatory for Seniors</strong>, but optional
-                    for Minors.
-                  </p>
-
-                  {/* Dependents List */}
-                  {dependents.length > 0 && (
-                    <div className="space-y-2 mb-4">
-                      {dependents.map((dep, index) => (
-                        <div
-                          key={index}
-                          className={`flex items-center justify-between p-3 rounded-lg border ${
-                            dep.type === "minor" ? "bg-blue-50 border-blue-200" : "bg-purple-50 border-purple-200"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            {dep.type === "minor" ? (
-                              <Baby className="h-4 w-4 text-blue-500" />
-                            ) : (
-                              <Heart className="h-4 w-4 text-purple-500" />
-                            )}
-                            <div>
-                              <p className="font-medium text-sm">{dep.name}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {dep.age} years old • {dep.type === "minor" ? "Minor" : "Senior"}
-                              </p>
-                            </div>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeDependent(index)}
-                            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Add Dependent Buttons */}
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openDependentModal("minor")}
-                      className="flex-1 border-blue-300 text-blue-700 hover:bg-blue-50"
-                    >
-                      <Plus className="h-4 w-4 mr-1" />
-                      Add Minor
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openDependentModal("senior")}
-                      className="flex-1 border-purple-300 text-purple-700 hover:bg-purple-50"
-                    >
-                      <Plus className="h-4 w-4 mr-1" />
-                      Add Senior
-                    </Button>
-                  </div>
+              <div className="border-t pt-4 mt-6">
+                <div className="flex items-center gap-2 mb-3">
+                  <Users className="h-5 w-5 text-primary" />
+                  <Label className="text-base font-semibold">Accompanying Dependents</Label>
                 </div>
-              )}
+
+                <p className="text-sm text-muted-foreground mb-4">
+                  Minors (17 & below) must be accompanied by an adult. Seniors (60+) may also be registered as
+                  dependents.
+                  <strong className="text-foreground"> ID verification is mandatory for Seniors</strong>, but optional
+                  for Minors.
+                </p>
+
+                {!canAddDependents && (
+                  <div className="p-3 rounded-lg bg-muted text-sm text-muted-foreground text-center mb-4">
+                    {!idScanned
+                      ? "Please scan your ID first to register dependents."
+                      : isMinor
+                        ? "Minors cannot register dependents. An adult must register you."
+                        : Number.parseInt(formData.age || "0") >= 60
+                          ? "Seniors may register as dependents of another adult, or register independently."
+                          : "Please complete your registration to add dependents."}
+                  </div>
+                )}
+
+                {/* Dependents List */}
+                {dependents.length > 0 && (
+                  <div className="space-y-2 mb-4">
+                    {dependents.map((dep, index) => (
+                      <div
+                        key={index}
+                        className={`flex items-center justify-between p-3 rounded-lg border ${
+                          dep.type === "minor" ? "bg-blue-50 border-blue-200" : "bg-purple-50 border-purple-200"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          {dep.type === "minor" ? (
+                            <Baby className="h-4 w-4 text-blue-500" />
+                          ) : (
+                            <Heart className="h-4 w-4 text-purple-500" />
+                          )}
+                          <div>
+                            <p className="font-medium text-sm">{dep.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {dep.age} years old • {dep.type === "minor" ? "Minor" : "Senior"}
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeDependent(index)}
+                          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openDependentModal("minor")}
+                    disabled={!canAddDependents}
+                    className="flex-1 border-blue-300 text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Add Minor
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openDependentModal("senior")}
+                    disabled={!canAddDependents}
+                    className="flex-1 border-purple-300 text-purple-700 hover:bg-purple-50 disabled:opacity-50"
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Add Senior
+                  </Button>
+                </div>
+              </div>
 
               {error && <p className="text-sm text-destructive text-center">{error}</p>}
 

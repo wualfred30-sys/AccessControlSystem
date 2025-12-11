@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, User, MapPin, Phone, Calendar } from "lucide-react"
+import { ArrowLeft, User, MapPin, Phone, Calendar, Users, UserCheck } from "lucide-react"
 import Link from "next/link"
 import QRCode from "react-qr-code"
 import { Card, CardContent } from "@/components/ui/card"
@@ -9,9 +9,11 @@ import type { Tenant } from "@/types/tenant"
 
 interface DigitalIDCardProps {
   tenant: Tenant
+  dependents?: Tenant[]
+  guardian?: Tenant | null
 }
 
-export function DigitalIDCard({ tenant }: DigitalIDCardProps) {
+export function DigitalIDCard({ tenant, dependents = [], guardian }: DigitalIDCardProps) {
   return (
     <main className="min-h-screen bg-background p-4">
       <div className="mx-auto max-w-md space-y-6">
@@ -85,9 +87,48 @@ export function DigitalIDCard({ tenant }: DigitalIDCardProps) {
                   </div>
                 </div>
               )}
+
+              {guardian && (
+                <div className="flex items-center gap-3 p-3 bg-purple-50 rounded-lg border border-purple-200">
+                  <UserCheck className="h-5 w-5 text-purple-600 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs text-purple-600">Guardian/Accompanying Adult</p>
+                    <p className="font-semibold text-purple-800">{guardian.tenant_name}</p>
+                  </div>
+                </div>
+              )}
+
+              {dependents.length > 0 && (
+                <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Users className="h-5 w-5 text-blue-600" />
+                    <p className="text-sm font-medium text-blue-800">Accompanying Dependents ({dependents.length})</p>
+                  </div>
+                  <div className="space-y-2">
+                    {dependents.map((dep) => (
+                      <div key={dep.id} className="flex items-center justify-between text-sm bg-white p-2 rounded">
+                        <span className="font-medium text-foreground">{dep.tenant_name}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-muted-foreground">{dep.age} yrs</span>
+                          <Badge
+                            variant="outline"
+                            className={
+                              dep.dependent_type === "minor"
+                                ? "bg-blue-100 text-blue-700 border-blue-300 text-xs"
+                                : "bg-purple-100 text-purple-700 border-purple-300 text-xs"
+                            }
+                          >
+                            {dep.dependent_type === "minor" ? "Minor" : "Senior"}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="flex justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               <Badge
                 variant="outline"
                 className={
@@ -98,6 +139,18 @@ export function DigitalIDCard({ tenant }: DigitalIDCardProps) {
               >
                 {tenant.is_resident ? "Mabalacat Resident" : "Non-Resident"}
               </Badge>
+              {tenant.dependent_type && (
+                <Badge
+                  variant="outline"
+                  className={
+                    tenant.dependent_type === "minor"
+                      ? "bg-blue-100 text-blue-700 border-blue-300"
+                      : "bg-purple-100 text-purple-700 border-purple-300"
+                  }
+                >
+                  {tenant.dependent_type === "minor" ? "Minor" : "Senior"} Dependent
+                </Badge>
+              )}
               <Badge variant={tenant.status === "active" ? "default" : "destructive"} className="text-sm">
                 {tenant.status?.toUpperCase()}
               </Badge>
