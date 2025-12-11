@@ -1,320 +1,207 @@
 "use client"
 
-import { useState } from "react"
-import { LoginScreen } from "@/components/login-screen"
-import { ManualRegistrationForm } from "@/components/manual-registration-form"
-import { QRCodeScanner } from "@/components/qr-code-scanner"
-import { Dashboard } from "@/components/dashboard"
-import { PackageSelection } from "@/components/insurance/package-selection"
-import { ConfirmDetails } from "@/components/insurance/confirm-details"
-import { ReviewPay } from "@/components/insurance/review-pay"
-import { SelectPaymentMethod } from "@/components/payment/select-payment-method"
-import { CardDetails } from "@/components/payment/card-details"
-import { ReviewPayment } from "@/components/payment/review-payment"
-import { PaymentSuccess } from "@/components/payment/payment-success"
-import { PolicyStatus } from "@/components/payment/policy-status"
+import type React from "react"
 
-type AppStep =
-  | "login"
-  | "register"
-  | "qrCode"
-  | "dashboard"
-  | "packageSelection"
-  | "confirmDetails"
-  | "reviewPay"
-  | "selectPayment"
-  | "cardDetails"
-  | "reviewPayment"
-  | "paymentSuccess"
-  | "policyStatus"
+import { useState, useEffect, useMemo } from "react"
+import { useRouter } from "next/navigation"
+import { Lock, Snowflake } from "lucide-react"
+import Link from "next/link"
+import Image from "next/image"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { createBrowserClient } from "@/lib/supabase/client"
 
-type AuthProvider = "facebook" | "google" | "email"
-
-interface Package {
-  id: string
-  name: string
-  price: number
-  features: string[]
-  popular?: boolean
-  coverage?: number
+function generateSnowflakes(count: number) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: i,
+    left: Math.random() * 100,
+    size: Math.random() * 12 + 8,
+    duration: Math.random() * 8 + 6,
+    delay: -(Math.random() * 10),
+    opacity: Math.random() * 0.5 + 0.2,
+    startY: Math.random() * 100,
+  }))
 }
 
-interface RegistrationData {
-  authProvider: AuthProvider | null
-  email: string
-  phone: string
-  password: string
-  fullName: string
-  dateOfBirth: string
-  gender: string
-  genderOther: string
-  street: string
-  barangay: string
-  city: string
-  province: string
-  zipCode: string
-  beneficiaryName: string
-  beneficiaryRelationship: string
-  beneficiaryContact: string
-  validIdPhoto: File | null
-  selfiePhoto: File | null
-  agreeToPolicy: boolean
-}
+export default function HomePage() {
+  const router = useRouter()
+  const [showPinDialog, setShowPinDialog] = useState(false)
+  const [pin, setPin] = useState("")
+  const [pinError, setPinError] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
 
-const initialRegistrationData: RegistrationData = {
-  authProvider: null,
-  email: "",
-  phone: "",
-  password: "",
-  fullName: "",
-  dateOfBirth: "",
-  gender: "",
-  genderOther: "",
-  street: "",
-  barangay: "",
-  city: "",
-  province: "",
-  zipCode: "",
-  beneficiaryName: "",
-  beneficiaryRelationship: "",
-  beneficiaryContact: "",
-  validIdPhoto: null,
-  selfiePhoto: null,
-  agreeToPolicy: false,
-}
+  const snowflakes = useMemo(() => generateSnowflakes(40), [])
 
-const testRegistrationData: RegistrationData = {
-  authProvider: "google",
-  email: "test@example.com",
-  phone: "+63 912 345 6789",
-  password: "password123",
-  fullName: "Juan Dela Cruz",
-  dateOfBirth: "1990-01-15",
-  gender: "male",
-  genderOther: "",
-  street: "123 Rizal Street",
-  barangay: "Barangay San Antonio",
-  city: "Makati City",
-  province: "Metro Manila",
-  zipCode: "1234",
-  beneficiaryName: "Maria Dela Cruz",
-  beneficiaryRelationship: "Spouse",
-  beneficiaryContact: "+63 912 987 6543",
-  validIdPhoto: null,
-  selfiePhoto: null,
-  agreeToPolicy: true,
-}
+  useEffect(() => {
+    async function checkExistingSession() {
+      const existingSession = localStorage.getItem("visitor_session")
+      if (existingSession) {
+        try {
+          const session = JSON.parse(existingSession)
+          if (session.visitor_id) {
+            const supabase = createBrowserClient()
+            const { data, error } = await supabase
+              .from("tenants")
+              .select("id")
+              .eq("id", session.visitor_id)
+              .maybeSingle()
 
-const testPackage: Package = {
-  id: "premium",
-  name: "Premium",
-  price: 1000,
-  features: ["Accidental Death", "Medical Reimbursement", "Hospital Income"],
-  popular: true,
-  coverage: 1000000,
-}
-
-export default function Home() {
-  const [currentStep, setCurrentStep] = useState<AppStep>("login")
-  const [authProvider, setAuthProvider] = useState<AuthProvider | null>(null)
-  const [registrationData, setRegistrationData] = useState<RegistrationData>(initialRegistrationData)
-  const [selectedPackage, setSelectedPackage] = useState<Package | null>(null)
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>("Visa **** 1234")
-  const [transactionId, setTransactionId] = useState<string>("")
-
-  // Calculate total amount based on selected package
-  const totalAmount = selectedPackage ? Math.round(selectedPackage.price * 1.12) : 0
-
-  // Generate transaction ID
-  const generateTransactionId = () => {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-    let result = ""
-    for (let i = 0; i < 4; i++) result += chars.charAt(Math.floor(Math.random() * chars.length))
-    result += "-"
-    for (let i = 0; i < 4; i++) result += chars.charAt(Math.floor(Math.random() * chars.length))
-    result += "-"
-    for (let i = 0; i < 4; i++) result += chars.charAt(Math.floor(Math.random() * chars.length))
-    return result
-  }
-
-  const handleDevNavigate = (step: string) => {
-    // Set test data when navigating via dev buttons
-    if (step !== "login") {
-      setRegistrationData(testRegistrationData)
-      setSelectedPackage(testPackage)
-      setTransactionId(generateTransactionId())
+            if (!error && data) {
+              router.push(`/id/${session.visitor_id}`)
+              return
+            } else {
+              console.log("[v0] Clearing stale session - visitor not found in database")
+              localStorage.removeItem("visitor_session")
+            }
+          }
+        } catch (e) {
+          console.log("[v0] Error checking session, clearing:", e)
+          localStorage.removeItem("visitor_session")
+        }
+      }
+      setIsLoading(false)
     }
-    setCurrentStep(step as AppStep)
+
+    checkExistingSession()
+  }, [router])
+
+  const handlePinSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (pin === "1234") {
+      setShowPinDialog(false)
+      setPin("")
+      setPinError(false)
+      router.push("/sentry")
+    } else {
+      setPinError(true)
+    }
   }
 
-  // Auth handlers
-  const handleSocialAuth = (provider: AuthProvider) => {
-    setAuthProvider(provider)
-    setRegistrationData((prev) => ({
-      ...prev,
-      authProvider: provider,
-    }))
-    // Go directly to registration form after OAuth modal completes
-    setCurrentStep("register")
+  const handleClearSession = () => {
+    localStorage.removeItem("visitor_session")
+    window.location.reload()
   }
 
-  const handleRegistrationSubmit = (data: Partial<RegistrationData>) => {
-    setRegistrationData((prev) => ({ ...prev, ...data }))
-    setCurrentStep("qrCode")
-  }
-
-  const handleQRComplete = () => {
-    setCurrentStep("dashboard")
-  }
-
-  const handleSkipQR = () => {
-    setCurrentStep("dashboard")
-  }
-
-  // Dashboard handlers
-  const handlePackageSelect = (pkg: Package) => {
-    setSelectedPackage(pkg)
-    setCurrentStep("confirmDetails")
-  }
-
-  const handleLogout = () => {
-    setCurrentStep("login")
-    setAuthProvider(null)
-    setRegistrationData(initialRegistrationData)
-    setSelectedPackage(null)
-  }
-
-  // Insurance flow handlers
-  const handleConfirmDetailsProceed = () => {
-    setCurrentStep("reviewPay")
-  }
-
-  const handleReviewPayProceed = () => {
-    setCurrentStep("selectPayment")
-  }
-
-  // Payment flow handlers
-  const handleSelectPaymentMethod = (method: { id: string; label: string; sublabel: string }) => {
-    setSelectedPaymentMethod(`${method.label} ${method.sublabel}`)
-    setCurrentStep("reviewPayment")
-  }
-
-  const handleAddCard = () => {
-    setCurrentStep("cardDetails")
-  }
-
-  const handleCardAdded = () => {
-    setSelectedPaymentMethod("Visa **** NEW")
-    setCurrentStep("reviewPayment")
-  }
-
-  const handleConfirmPayment = () => {
-    setTransactionId(generateTransactionId())
-    setCurrentStep("paymentSuccess")
-  }
-
-  const handlePaymentDone = () => {
-    setCurrentStep("policyStatus")
-  }
-
-  const handleReturnToDashboard = () => {
-    setSelectedPackage(null)
-    setCurrentStep("dashboard")
-  }
-
-  // Build user data for display
-  const userData = {
-    fullName: registrationData.fullName || "Juan Dela Cruz",
-    dateOfBirth: registrationData.dateOfBirth || "1990-01-15",
-    address: registrationData.street
-      ? `${registrationData.street}, ${registrationData.barangay}, ${registrationData.city}`
-      : "123 Rizal Street, Barangay San Antonio, Makati City",
-    phone: registrationData.phone || "+63 912 345 6789",
-    email: registrationData.email || "test@example.com",
-    beneficiaryName: registrationData.beneficiaryName || "Maria Dela Cruz",
-    beneficiaryRelationship: registrationData.beneficiaryRelationship || "Spouse",
+  if (isLoading) {
+    return (
+      <main className="min-h-screen bg-white flex items-center justify-center">
+        <Snowflake className="h-8 w-8 text-blue-500 animate-spin" />
+      </main>
+    )
   }
 
   return (
-    <main className="bg-gradient-to-br from-[#f6f6f8] to-[#f0f0f2] dark:from-slate-950 dark:to-slate-900 min-h-screen">
-      {/* Auth Flow */}
-      {currentStep === "login" && (
-        <LoginScreen
-          onFacebookSignIn={() => handleSocialAuth("facebook")}
-          onGoogleSignIn={() => handleSocialAuth("google")}
-          onEmailSignIn={() => handleSocialAuth("email")}
-        />
-      )}
-      {currentStep === "register" && (
-        <ManualRegistrationForm
-          onSubmit={handleRegistrationSubmit}
-          onBack={() => setCurrentStep("login")}
-          initialData={registrationData}
-        />
-      )}
-      {currentStep === "qrCode" && (
-        <QRCodeScanner onComplete={handleQRComplete} onSkip={handleSkipQR} onBack={() => setCurrentStep("register")} />
-      )}
+    <main className="min-h-screen bg-white flex flex-col relative overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+        {snowflakes.map((flake) => (
+          <Snowflake
+            key={flake.id}
+            className="absolute animate-snowfall text-blue-400"
+            style={{
+              left: `${flake.left}%`,
+              top: `-20px`,
+              width: `${flake.size}px`,
+              height: `${flake.size}px`,
+              opacity: flake.opacity,
+              animationDuration: `${flake.duration}s`,
+              animationDelay: `${flake.delay}s`,
+            }}
+          />
+        ))}
+      </div>
 
-      {/* Dashboard */}
-      {currentStep === "dashboard" && (
-        <Dashboard
-          userName={registrationData.fullName.split(" ")[0] || "User"}
-          onPackageSelect={handlePackageSelect}
-          onLogout={handleLogout}
-        />
-      )}
+      <div className="flex-1 p-4 pb-32 flex flex-col items-center justify-start pt-6 relative z-10">
+        <div className="mx-auto max-w-md w-full space-y-4">
+          <div className="flex justify-center">
+            <Image
+              src="/logo.png"
+              alt="Mabalacat Christmas Festival 2025"
+              width={320}
+              height={320}
+              className="w-64 h-64 sm:w-80 sm:h-80 object-contain"
+              priority
+            />
+          </div>
 
-      {/* Insurance Flow */}
-      {currentStep === "packageSelection" && (
-        <PackageSelection onBack={() => setCurrentStep("dashboard")} onSelect={handlePackageSelect} />
-      )}
-      {currentStep === "confirmDetails" && (
-        <ConfirmDetails
-          onBack={() => setCurrentStep("dashboard")}
-          onProceed={handleConfirmDetailsProceed}
-          selectedPackage={selectedPackage || testPackage}
-          userData={userData}
-          onChangePackage={() => setCurrentStep("packageSelection")}
-        />
-      )}
-      {currentStep === "reviewPay" && (
-        <ReviewPay
-          onBack={() => setCurrentStep("confirmDetails")}
-          onProceed={handleReviewPayProceed}
-          selectedPackage={selectedPackage || testPackage}
-          userData={userData}
-        />
-      )}
+          <p className="text-center text-blue-600 font-medium tracking-wide text-sm">Visitor Registration System</p>
 
-      {/* Payment Flow */}
-      {currentStep === "selectPayment" && (
-        <SelectPaymentMethod
-          onBack={() => setCurrentStep("reviewPay")}
-          onSelectMethod={handleSelectPaymentMethod}
-          onAddCard={handleAddCard}
-          totalAmount={totalAmount || 1120}
-        />
-      )}
-      {currentStep === "cardDetails" && (
-        <CardDetails onBack={() => setCurrentStep("selectPayment")} onAddCard={handleCardAdded} />
-      )}
-      {currentStep === "reviewPayment" && (
-        <ReviewPayment
-          onBack={() => setCurrentStep("selectPayment")}
-          onConfirm={handleConfirmPayment}
-          totalAmount={totalAmount || 1120}
-          paymentMethod={selectedPaymentMethod}
-        />
-      )}
-      {currentStep === "paymentSuccess" && (
-        <PaymentSuccess
-          onDone={handlePaymentDone}
-          totalAmount={totalAmount || 1120}
-          transactionId={transactionId || "TEST-1234-ABCD"}
-        />
-      )}
-      {currentStep === "policyStatus" && <PolicyStatus onReturn={handleReturnToDashboard} />}
+          <Link href="/register" className="block mt-4">
+            <Button className="w-full h-14 text-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg">
+              Register as Visitor
+            </Button>
+          </Link>
+
+          <button
+            onClick={handleClearSession}
+            className="w-full text-xs text-blue-400 hover:text-blue-600 transition-colors"
+          >
+            Clear Session (Troubleshooting)
+          </button>
+
+          {/* Advertising space */}
+          <div className="mt-6 p-6 border-2 border-dashed border-blue-300 rounded-lg text-center bg-blue-50/50">
+            <p className="text-blue-400 text-sm font-medium tracking-wider">ADVERTISING SPACE AVAILABLE</p>
+            <p className="text-blue-300 text-xs mt-1">Contact us for sponsorship opportunities</p>
+          </div>
+        </div>
+      </div>
+
+      <footer
+        className="fixed bottom-0 left-0 right-0 z-20 bg-blue-600 pt-6 pb-6 px-4"
+        style={{
+          borderTopLeftRadius: "2rem",
+          borderTopRightRadius: "2rem",
+          boxShadow: "0 -4px 20px rgba(0,0,0,0.15)",
+        }}
+      >
+        <div className="mx-auto max-w-md flex items-center justify-center">
+          <button
+            onClick={() => setShowPinDialog(true)}
+            className="text-sm text-white/90 hover:text-white transition-colors inline-flex items-center gap-2 font-medium"
+          >
+            <Lock className="h-4 w-4" />
+            Staff Login
+          </button>
+        </div>
+      </footer>
+
+      <Dialog open={showPinDialog} onOpenChange={setShowPinDialog}>
+        <DialogContent className="sm:max-w-sm bg-white border-blue-400 border-2">
+          <DialogHeader>
+            <DialogTitle className="text-blue-600">Staff Login</DialogTitle>
+            <DialogDescription className="text-gray-600">
+              Enter the staff PIN to access the Sentry Dashboard
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handlePinSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="pin" className="text-gray-700">
+                PIN Code
+              </Label>
+              <Input
+                id="pin"
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder="Enter PIN"
+                value={pin}
+                onChange={(e) => {
+                  setPin(e.target.value)
+                  setPinError(false)
+                }}
+                className="h-12 text-center text-2xl tracking-widest border-blue-300 focus:border-blue-500"
+                maxLength={4}
+              />
+              {pinError && <p className="text-sm text-red-500">Incorrect PIN. Please try again.</p>}
+            </div>
+            <Button type="submit" className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+              Unlock
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }
