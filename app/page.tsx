@@ -133,13 +133,6 @@ export default function HomePage() {
             </Button>
           </Link>
 
-          <button
-            onClick={handleClearSession}
-            className="w-full text-xs text-blue-400 hover:text-blue-600 transition-colors"
-          >
-            Clear Session (Troubleshooting)
-          </button>
-
           {/* Advertising space */}
           <div className="mt-6 p-6 border-2 border-dashed border-blue-300 rounded-lg text-center bg-blue-50/50">
             <p className="text-blue-400 text-sm font-medium tracking-wider">ADVERTISING SPACE AVAILABLE</p>
