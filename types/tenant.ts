@@ -16,4 +16,6 @@ export interface Tenant {
   email?: string | null
   date_of_birth?: string | null
   visit_count?: number | null
+  raffle_serial_number?: string | null
+  raffle_enrolled_at?: string | null
 }

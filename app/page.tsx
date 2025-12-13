@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createBrowserClient } from "@/lib/supabase/client"
+import { AdvertisingCarousel } from "@/components/advertising-carousel"
 
 function generateSnowflakes(count: number) {
   return Array.from({ length: count }, (_, i) => ({
@@ -133,10 +134,13 @@ export default function HomePage() {
             </Button>
           </Link>
 
-          {/* Advertising space */}
-          <div className="mt-6 p-6 border-2 border-dashed border-blue-300 rounded-lg text-center bg-blue-50/50">
-            <p className="text-blue-400 text-sm font-medium tracking-wider">ADVERTISING SPACE AVAILABLE</p>
-            <p className="text-blue-300 text-xs mt-1">Contact us for sponsorship opportunities</p>
+          <div className="mt-6">
+            <AdvertisingCarousel
+              autoPlayInterval={5000}
+              transitionEffect="slide"
+              showControls={true}
+              showIndicators={true}
+            />
           </div>
         </div>
       </div>

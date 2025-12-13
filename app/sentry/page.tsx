@@ -51,12 +51,12 @@ interface Analytics {
   barangayBreakdown: { barangay: string; count: number }[]
 }
 
-export default function SentryPage() {
+export default function SentryDashboard() {
   const [scanResult, setScanResult] = useState<ScanResult>({ status: "idle" })
   const [visitors, setVisitors] = useState<Tenant[]>([])
   const [filteredVisitors, setFilteredVisitors] = useState<Tenant[]>([])
   const [searchQuery, setSearchQuery] = useState("")
-  const [filterType, setFilterType] = useState<"all" | "resident" | "non-resident">("all")
+  const [filterType, setFilterType] = useState<"all" | "resident" | "non-resident" | "raffle">("all")
   const [isLoadingVisitors, setIsLoadingVisitors] = useState(true)
   const [analytics, setAnalytics] = useState<Analytics>({ totalToday: 0, barangayBreakdown: [] })
   const [deleteToast, setDeleteToast] = useState<string | null>(null)
@@ -72,13 +72,19 @@ export default function SentryPage() {
     let filtered = visitors
 
     if (searchQuery) {
-      filtered = filtered.filter((v) => v.tenant_name.toLowerCase().includes(searchQuery.toLowerCase()))
+      filtered = filtered.filter(
+        (v) =>
+          v.tenant_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (v.raffle_serial_number && v.raffle_serial_number.toLowerCase().includes(searchQuery.toLowerCase())),
+      )
     }
 
     if (filterType === "resident") {
       filtered = filtered.filter((v) => v.is_resident === true)
     } else if (filterType === "non-resident") {
       filtered = filtered.filter((v) => v.is_resident !== true)
+    } else if (filterType === "raffle") {
+      filtered = filtered.filter((v) => v.raffle_serial_number !== null)
     }
 
     setFilteredVisitors(filtered)
@@ -183,14 +189,32 @@ export default function SentryPage() {
   }
 
   const handleExportCSV = () => {
-    const headers = ["Name", "Age", "Barangay", "Address", "Status", "Resident", "Timestamp"]
+    const headers = [
+      "Name",
+      "Age",
+      "Barangay",
+      "Address",
+      "Email",
+      "Contact",
+      "Status",
+      "Resident",
+      "Raffle Serial",
+      "Raffle Enrolled",
+      "Visit Count",
+      "Registered At",
+    ]
     const csvData = filteredVisitors.map((v) => [
       v.tenant_name,
       v.age || "",
       v.barangay || "",
       v.address || "",
+      v.email || "",
+      v.contact_number || "",
       v.status,
       v.is_resident ? "Yes" : "No",
+      v.raffle_serial_number || "",
+      v.raffle_enrolled_at ? new Date(v.raffle_enrolled_at).toLocaleString() : "",
+      v.visit_count || 1,
       v.created_at ? new Date(v.created_at).toLocaleString() : "",
     ])
 
@@ -289,12 +313,6 @@ export default function SentryPage() {
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Barangay</p>
                   <p className="text-lg text-foreground">{scanResult.tenant.barangay}</p>
-                </div>
-              )}
-              {scanResult.tenant.address && (
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Address</p>
-                  <p className="text-lg text-foreground">{scanResult.tenant.address}</p>
                 </div>
               )}
             </CardContent>
@@ -505,6 +523,11 @@ export default function SentryPage() {
                 <Badge variant={selectedVisitor.status === "active" ? "default" : "destructive"}>
                   {selectedVisitor.status?.toUpperCase()}
                 </Badge>
+                {selectedVisitor.raffle_serial_number && (
+                  <Badge variant="outline" className="bg-yellow-100 text-yellow-700 border-yellow-300">
+                    Raffle Entry
+                  </Badge>
+                )}
               </div>
 
               <p className="text-center text-xs text-muted-foreground font-mono">ID: {selectedVisitor.id}</p>
@@ -596,7 +619,10 @@ export default function SentryPage() {
                   className="pl-9"
                 />
               </div>
-              <Select value={filterType} onValueChange={(v: "all" | "resident" | "non-resident") => setFilterType(v)}>
+              <Select
+                value={filterType}
+                onValueChange={(v: "all" | "resident" | "non-resident" | "raffle") => setFilterType(v)}
+              >
                 <SelectTrigger className="w-full sm:w-40">
                   <Filter className="h-4 w-4 mr-2" />
                   <SelectValue placeholder="Filter" />
@@ -605,6 +631,7 @@ export default function SentryPage() {
                   <SelectItem value="all">All Visitors</SelectItem>
                   <SelectItem value="resident">Residents</SelectItem>
                   <SelectItem value="non-resident">Non-Residents</SelectItem>
+                  <SelectItem value="raffle">Raffle Entries</SelectItem>
                 </SelectContent>
               </Select>
               <Button variant="outline" onClick={handleExportCSV}>
@@ -639,6 +666,14 @@ export default function SentryPage() {
                           {visitor.is_resident && (
                             <Badge variant="secondary" className="ml-2 text-xs">
                               Resident
+                            </Badge>
+                          )}
+                          {visitor.raffle_serial_number && (
+                            <Badge
+                              variant="outline"
+                              className="ml-2 text-xs bg-yellow-100 text-yellow-700 border-yellow-300"
+                            >
+                              Raffle Entry
                             </Badge>
                           )}
                         </TableCell>
