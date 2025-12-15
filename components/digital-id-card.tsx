@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, User, MapPin, Phone, Calendar, Users, UserCheck, Ticket } from "lucide-react"
+import { ArrowLeft, User, MapPin, Phone, Calendar, Users, UserCheck } from "lucide-react"
 import Link from "next/link"
 import QRCode from "react-qr-code"
 import { Card, CardContent } from "@/components/ui/card"
@@ -48,23 +48,6 @@ export function DigitalIDCard({ tenant, dependents = [], guardian }: DigitalIDCa
                 <QRCode value={tenant.id} size={160} level="H" />
               </div>
             </div>
-
-            {tenant.raffle_serial_number && (
-              <div className="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-300 rounded-xl p-4 text-center">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <Ticket className="h-5 w-5 text-amber-600" />
-                  <p className="text-sm font-medium text-amber-700">Raffle Entry</p>
-                </div>
-                <p className="text-2xl font-bold text-amber-800 tracking-wider font-mono">
-                  {tenant.raffle_serial_number}
-                </p>
-                {tenant.raffle_enrolled_at && (
-                  <p className="text-xs text-amber-600 mt-1">
-                    Enrolled: {new Date(tenant.raffle_enrolled_at).toLocaleDateString()}
-                  </p>
-                )}
-              </div>
-            )}
 
             <div className="space-y-4">
               <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
