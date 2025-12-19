@@ -48,6 +48,7 @@ type ScanResult =
 
 interface Analytics {
   totalToday: number
+  totalAllTime: number
   barangayBreakdown: { barangay: string; count: number }[]
 }
 
@@ -58,7 +59,7 @@ export default function SentryPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [filterType, setFilterType] = useState<"all" | "resident" | "non-resident">("all")
   const [isLoadingVisitors, setIsLoadingVisitors] = useState(true)
-  const [analytics, setAnalytics] = useState<Analytics>({ totalToday: 0, barangayBreakdown: [] })
+  const [analytics, setAnalytics] = useState<Analytics>({ totalToday: 0, totalAllTime: 0, barangayBreakdown: [] })
   const [deleteToast, setDeleteToast] = useState<string | null>(null)
   const [selectedVisitor, setSelectedVisitor] = useState<Tenant | null>(null)
   const [selectedVisitorDependents, setSelectedVisitorDependents] = useState<Tenant[]>([])
@@ -108,6 +109,7 @@ export default function SentryPage() {
 
     setAnalytics({
       totalToday: visitorsToday.length,
+      totalAllTime: visitors.length,
       barangayBreakdown,
     })
   }, [visitors])
@@ -545,6 +547,17 @@ export default function SentryPage() {
             </CardHeader>
             <CardContent>
               <p className="text-4xl font-bold">{analytics.totalToday}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                Total Visitors All-Time
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-4xl font-bold">{analytics.totalAllTime.toLocaleString()}</p>
             </CardContent>
           </Card>
           <Card>
