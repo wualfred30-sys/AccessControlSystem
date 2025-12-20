@@ -64,6 +64,7 @@ export default function SentryPage() {
   const [selectedVisitor, setSelectedVisitor] = useState<Tenant | null>(null)
   const [selectedVisitorDependents, setSelectedVisitorDependents] = useState<Tenant[]>([])
   const [selectedVisitorGuardian, setSelectedVisitorGuardian] = useState<Tenant | null>(null)
+  const [totalAllTimeCount, setTotalAllTimeCount] = useState<number>(0)
 
   useEffect(() => {
     fetchVisitors()
@@ -109,10 +110,10 @@ export default function SentryPage() {
 
     setAnalytics({
       totalToday: visitorsToday.length,
-      totalAllTime: visitors.length,
+      totalAllTime: totalAllTimeCount,
       barangayBreakdown,
     })
-  }, [visitors])
+  }, [visitors, totalAllTimeCount])
 
   useEffect(() => {
     if (!selectedVisitor) {
@@ -147,13 +148,25 @@ export default function SentryPage() {
   const fetchVisitors = async () => {
     setIsLoadingVisitors(true)
     const supabase = createClient()
-    const { data, error } = await supabase.from("tenants").select("*").order("created_at", { ascending: false })
+
+    const { data, error } = await supabase
+      .from("tenants")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(1000)
+
+    const { count, error: countError } = await supabase.from("tenants").select("*", { count: "exact", head: true })
 
     if (error) {
       console.log("[v0] Error fetching visitors:", error)
     } else {
       setVisitors(data || [])
     }
+
+    if (!countError && count !== null) {
+      setTotalAllTimeCount(count)
+    }
+
     setIsLoadingVisitors(false)
   }
 
@@ -557,7 +570,7 @@ export default function SentryPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-4xl font-bold">{analytics.totalAllTime.toLocaleString()}</p>
+              <p className="text-4xl font-bold">{totalAllTimeCount.toLocaleString()}</p>
             </CardContent>
           </Card>
           <Card>

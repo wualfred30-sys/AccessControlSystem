@@ -70,7 +70,7 @@ export default function HomePage() {
 
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (pin === "1234") {
+    if (pin === "0514") {
       setShowPinDialog(false)
       setPin("")
       setPinError(false)
