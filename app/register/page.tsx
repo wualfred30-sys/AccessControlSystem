@@ -16,6 +16,8 @@ import {
   Heart,
   CheckCircle2,
   Plus,
+  Lock,
+  Globe,
 } from "lucide-react"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
@@ -33,10 +35,11 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectSeparator } from "@/components/ui/select"
 import { scanID } from "@/app/actions/scan-id"
 import { LocationSelector } from "@/components/location-selector"
 
+const STAFF_PIN = "0514"
 const VISITOR_SESSION_KEY = "visitor_session"
 
 function compressImageNative(file: File, maxWidth: number, quality: number): Promise<string> {
@@ -98,6 +101,9 @@ export default function RegisterPage() {
   const [scanStartTime, setScanStartTime] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [idPhotoFile, setIdPhotoFile] = useState<File | null>(null)
+  const [showStaffPinDialog, setShowStaffPinDialog] = useState(false)
+  const [staffPin, setStaffPin] = useState("")
+  const [staffPinError, setStaffPinError] = useState(false)
   const [idPhotoPreview, setIdPhotoPreview] = useState<string | null>(null)
   const [privacyAgreed, setPrivacyAgreed] = useState(false)
   const [showPrivacyModal, setShowPrivacyModal] = useState(false)
@@ -107,6 +113,66 @@ export default function RegisterPage() {
   const [existingVisitorId, setExistingVisitorId] = useState<string | null>(null)
   const [isMinor, setIsMinor] = useState(false)
   const [isDependent, setIsDependent] = useState(false)
+  const [isMerchant, setIsMerchant] = useState(false)
+  const [isForeignVisitor, setIsForeignVisitor] = useState(false)
+  const [countryOfOrigin, setCountryOfOrigin] = useState("")
+
+  const middleEastCountries = [
+    "Afghanistan",
+    "Bahrain",
+    "Bangladesh",
+    "Egypt",
+    "India",
+    "Iran",
+    "Iraq",
+    "Israel",
+    "Jordan",
+    "Kuwait",
+    "Lebanon",
+    "Oman",
+    "Pakistan",
+    "Palestine",
+    "Qatar",
+    "Saudi Arabia",
+    "Syria",
+    "Turkey",
+    "United Arab Emirates",
+    "Yemen",
+  ]
+
+  const countries = [
+    "-- Select Country --",
+    ...middleEastCountries,
+    "---",
+    "Australia",
+    "Canada",
+    "China",
+    "France",
+    "Germany",
+    "Indonesia",
+    "Japan",
+    "Malaysia",
+    "Singapore",
+    "South Korea",
+    "United Kingdom",
+    "United States",
+    "Vietnam",
+    "Other",
+  ]
+
+  useEffect(() => {
+    if (countryOfOrigin && middleEastCountries.includes(countryOfOrigin)) {
+      setIsMerchant(true)
+    } else if (countryOfOrigin) {
+      setIsMerchant(false)
+    }
+    if (countryOfOrigin !== "-- Select Country --" && countryOfOrigin !== "Other") {
+      setIsForeignVisitor(true)
+    } else {
+      setIsForeignVisitor(false)
+    }
+  }, [countryOfOrigin])
+
   const [guardianId, setGuardianId] = useState<string>("")
   const [availableGuardians, setAvailableGuardians] = useState<{ id: string; name: string }[]>([])
   const [invalidIdError, setInvalidIdError] = useState<string | null>(null)
@@ -136,6 +202,7 @@ export default function RegisterPage() {
     street: "",
     contact_number: "",
     email: "",
+    agreed: false, // Added for privacy agreement
   })
 
   const [ocrCity, setOcrCity] = useState<string | undefined>(undefined)
@@ -518,6 +585,18 @@ export default function RegisterPage() {
     }
   }
 
+  const handleStaffPinSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (staffPin === STAFF_PIN) {
+      setShowStaffPinDialog(false)
+      setStaffPin("")
+      setStaffPinError(false)
+      router.push("/sentry")
+    } else {
+      setStaffPinError(true)
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
@@ -526,6 +605,9 @@ export default function RegisterPage() {
     try {
       const supabase = createClient()
       let idPhotoUrl = null
+      const capturedPhoto = null // Assuming you might have another photo field
+      const idFrontUrl = null // Assuming you might have another photo field
+      const idBackUrl = null // Assuming you might have another photo field
 
       if (idPhotoFile) {
         const fileExt = idPhotoFile.name.split(".").pop()
@@ -590,6 +672,9 @@ export default function RegisterPage() {
               guardian_id: isMinor && guardianId ? guardianId : null,
               is_dependent: isDependent,
               visit_count: 1,
+              is_merchant: isMerchant,
+              country_of_origin: countryOfOrigin || null,
+              guardian_id: guardianId,
             },
           ])
           .select()
@@ -646,8 +731,49 @@ export default function RegisterPage() {
     }))
   }
 
+  const handleAgreedChange = useCallback((checked: boolean) => {
+    setFormData((prev) => ({ ...prev, agreed: checked }))
+  }, [])
+
   return (
     <main className="min-h-screen bg-background p-4">
+      {/* Staff PIN Dialog */}
+      <Dialog open={showStaffPinDialog} onOpenChange={setShowStaffPinDialog}>
+        <DialogContent className="sm:max-w-sm bg-white border-amber-400 border-2">
+          <DialogHeader>
+            <DialogTitle className="text-amber-600">Staff Login</DialogTitle>
+            <DialogDescription className="text-gray-600">
+              Enter the staff PIN to access the Sentry Dashboard
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleStaffPinSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="staff-pin" className="text-gray-700">
+                PIN Code
+              </Label>
+              <Input
+                id="staff-pin"
+                type="password"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder="Enter PIN"
+                value={staffPin}
+                onChange={(e) => {
+                  setStaffPin(e.target.value)
+                  setStaffPinError(false)
+                }}
+                className="h-12 text-center text-2xl tracking-widest border-amber-300 focus:border-amber-500"
+                maxLength={4}
+              />
+              {staffPinError && <p className="text-sm text-red-500">Incorrect PIN. Please try again.</p>}
+            </div>
+            <Button type="submit" className="w-full h-12 bg-amber-500 hover:bg-amber-600 text-white font-semibold">
+              Unlock
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Privacy Modal */}
       <Dialog open={showPrivacyModal} onOpenChange={setShowPrivacyModal}>
         <DialogContent className="sm:max-w-md max-h-[80vh] overflow-y-auto">
@@ -1092,6 +1218,78 @@ export default function RegisterPage() {
                 />
               </div>
 
+              <div className="space-y-3">
+                <div className="flex items-center space-x-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <Checkbox
+                    id="isForeignVisitor"
+                    checked={isForeignVisitor}
+                    onCheckedChange={(checked) => {
+                      setIsForeignVisitor(checked === true)
+                      if (!checked) {
+                        setCountryOfOrigin("")
+                        setIsMerchant(false)
+                      }
+                    }}
+                  />
+                  <Label
+                    htmlFor="isForeignVisitor"
+                    className="text-sm font-medium text-slate-700 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Globe className="w-4 h-4" />
+                    Foreign Visitor (Non-Filipino)
+                  </Label>
+                </div>
+
+                {isForeignVisitor && (
+                  <div className="space-y-2 p-3 bg-slate-50 rounded-lg border border-slate-200">
+                    <Label htmlFor="countryOfOrigin" className="text-sm font-medium">
+                      Country of Origin <span className="text-destructive">*</span>
+                    </Label>
+                    <Select value={countryOfOrigin} onValueChange={setCountryOfOrigin}>
+                      <SelectTrigger className="h-12 text-base">
+                        <SelectValue placeholder="Select country..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {countries.map((country) =>
+                          country === "---" ? (
+                            <SelectSeparator key="separator" />
+                          ) : country === "-- Select Country --" ? null : (
+                            <SelectItem key={country} value={country}>
+                              <span className="flex items-center gap-2">
+                                {middleEastCountries.includes(country) && (
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 24 24"
+                                    fill="currentColor"
+                                    className="w-4 h-4 text-amber-600"
+                                  >
+                                    <path d="M12 2.5c1.5 0 2.9.4 4.1 1.1l-.7 1.4C14.3 4.4 13.2 4 12 4c-3.9 0-7 3.1-7 7 0 1.2.3 2.3.8 3.3l-1.5.6C3.5 13.6 3 12.3 3 11c0-5 4-9 9-9zm7.2 3.7l1.4-.7C21.6 7.1 22 8.5 22 10c0 5-4 9-9 9-1.3 0-2.6-.3-3.7-.8l.6-1.5c.9.4 1.9.7 3.1.7 3.9 0 7-3.1 7-7 0-1.2-.3-2.3-.8-3.2zM12 7l1.5 3.1 3.5.5-2.5 2.4.6 3.5L12 14.8l-3.1 1.7.6-3.5-2.5-2.4 3.5-.5L12 7z" />
+                                  </svg>
+                                )}
+                                {country}
+                              </span>
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectContent>
+                    </Select>
+                    {isMerchant && (
+                      <p className="text-xs text-amber-700 flex items-center gap-1 mt-1">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          className="w-3 h-3"
+                        >
+                          <path d="M12 2.5c1.5 0 2.9.4 4.1 1.1l-.7 1.4C14.3 4.4 13.2 4 12 4c-3.9 0-7 3.1-7 7 0 1.2.3 2.3.8 3.3l-1.5.6C3.5 13.6 3 12.3 3 11c0-5 4-9 9-9zm7.2 3.7l1.4-.7C21.6 7.1 22 8.5 22 10c0 5-4 9-9 9-1.3 0-2.6-.3-3.7-.8l.6-1.5c.9.4 1.9.7 3.1.7 3.9 0 7-3.1 7-7 0-1.2-.3-2.3-.8-3.2zM12 7l1.5 3.1 3.5.5-2.5 2.4.6 3.5L12 14.8l-3.1 1.7.6-3.5-2.5-2.4 3.5-.5L12 7z" />
+                        </svg>
+                        Auto-flagged as Middle East Merchant
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="email" className={`text-base ${emailRequired ? "text-red-600" : ""}`}>
                   Email Address{" "}
@@ -1275,19 +1473,31 @@ export default function RegisterPage() {
 
               <Button
                 type="submit"
-                className="w-full h-14 text-lg font-semibold bg-amber-500 hover:bg-amber-600 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full h-12 text-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold"
                 disabled={isLoading || !isFormValid}
               >
-                {isLoading ? "Registering..." : isReturningVisitor ? "Update & Check In" : "Register Visitor"}
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Registering...
+                  </>
+                ) : isReturningVisitor ? (
+                  "Update & Check In"
+                ) : (
+                  "Register Visitor"
+                )}
               </Button>
 
-              {!isFormValid && (
-                <p className="text-xs text-muted-foreground text-center">
-                  {!idPhotoFile
-                    ? "Please scan a valid government ID to continue"
-                    : `Please fill in all required fields marked with *`}
-                </p>
-              )}
+              <div className="text-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowStaffPinDialog(true)}
+                  className="text-xs text-gray-400 hover:text-amber-600 transition-colors inline-flex items-center gap-1"
+                >
+                  <Lock className="h-3 w-3" />
+                  Staff?
+                </button>
+              </div>
             </form>
           </CardContent>
         </Card>

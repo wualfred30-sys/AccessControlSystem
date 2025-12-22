@@ -16,4 +16,6 @@ export interface Tenant {
   email?: string | null
   date_of_birth?: string | null
   visit_count?: number | null
+  is_merchant?: boolean
+  country_of_origin?: string | null
 }

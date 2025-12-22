@@ -57,7 +57,7 @@ export default function SentryPage() {
   const [visitors, setVisitors] = useState<Tenant[]>([])
   const [filteredVisitors, setFilteredVisitors] = useState<Tenant[]>([])
   const [searchQuery, setSearchQuery] = useState("")
-  const [filterType, setFilterType] = useState<"all" | "resident" | "non-resident">("all")
+  const [filterType, setFilterType] = useState<"all" | "resident" | "non-resident" | "merchant">("all")
   const [isLoadingVisitors, setIsLoadingVisitors] = useState(true)
   const [analytics, setAnalytics] = useState<Analytics>({ totalToday: 0, totalAllTime: 0, barangayBreakdown: [] })
   const [deleteToast, setDeleteToast] = useState<string | null>(null)
@@ -81,6 +81,8 @@ export default function SentryPage() {
       filtered = filtered.filter((v) => v.is_resident === true)
     } else if (filterType === "non-resident") {
       filtered = filtered.filter((v) => v.is_resident !== true)
+    } else if (filterType === "merchant") {
+      filtered = filtered.filter((v) => v.is_merchant === true)
     }
 
     setFilteredVisitors(filtered)
@@ -630,8 +632,11 @@ export default function SentryPage() {
                   className="pl-9"
                 />
               </div>
-              <Select value={filterType} onValueChange={(v: "all" | "resident" | "non-resident") => setFilterType(v)}>
-                <SelectTrigger className="w-full sm:w-40">
+              <Select
+                value={filterType}
+                onValueChange={(v: "all" | "resident" | "non-resident" | "merchant") => setFilterType(v)}
+              >
+                <SelectTrigger className="w-full sm:w-48">
                   <Filter className="h-4 w-4 mr-2" />
                   <SelectValue placeholder="Filter" />
                 </SelectTrigger>
@@ -639,6 +644,19 @@ export default function SentryPage() {
                   <SelectItem value="all">All Visitors</SelectItem>
                   <SelectItem value="resident">Residents</SelectItem>
                   <SelectItem value="non-resident">Non-Residents</SelectItem>
+                  <SelectItem value="merchant">
+                    <span className="flex items-center gap-2">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        className="w-4 h-4 text-amber-600"
+                      >
+                        <path d="M12 2.5c1.5 0 2.9.4 4.1 1.1l-.7 1.4C14.3 4.4 13.2 4 12 4c-3.9 0-7 3.1-7 7 0 1.2.3 2.3.8 3.3l-1.5.6C3.5 13.6 3 12.3 3 11c0-5 4-9 9-9zm7.2 3.7l1.4-.7C21.6 7.1 22 8.5 22 10c0 5-4 9-9 9-1.3 0-2.6-.3-3.7-.8l.6-1.5c.9.4 1.9.7 3.1.7 3.9 0 7-3.1 7-7 0-1.2-.3-2.3-.8-3.2zM12 7l1.5 3.1 3.5.5-2.5 2.4.6 3.5L12 14.8l-3.1 1.7.6-3.5-2.5-2.4 3.5-.5L12 7z" />
+                      </svg>
+                      Merchants
+                    </span>
+                  </SelectItem>
                 </SelectContent>
               </Select>
               <Button variant="outline" onClick={handleExportCSV}>
@@ -669,12 +687,19 @@ export default function SentryPage() {
                     {filteredVisitors.map((visitor) => (
                       <TableRow key={visitor.id}>
                         <TableCell className="font-medium">
-                          {visitor.tenant_name}
-                          {visitor.is_resident && (
-                            <Badge variant="secondary" className="ml-2 text-xs">
-                              Resident
-                            </Badge>
-                          )}
+                          <div className="flex items-center gap-2">
+                            {visitor.is_merchant && (
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                className="w-4 h-4 text-amber-600 flex-shrink-0"
+                              >
+                                <path d="M12 2.5c1.5 0 2.9.4 4.1 1.1l-.7 1.4C14.3 4.4 13.2 4 12 4c-3.9 0-7 3.1-7 7 0 1.2.3 2.3.8 3.3l-1.5.6C3.5 13.6 3 12.3 3 11c0-5 4-9 9-9zm7.2 3.7l1.4-.7C21.6 7.1 22 8.5 22 10c0 5-4 9-9 9-1.3 0-2.6-.3-3.7-.8l.6-1.5c.9.4 1.9.7 3.1.7 3.9 0 7-3.1 7-7 0-1.2-.3-2.3-.8-3.2zM12 7l1.5 3.1 3.5.5-2.5 2.4.6 3.5L12 14.8l-3.1 1.7.6-3.5-2.5-2.4 3.5-.5L12 7z" />
+                              </svg>
+                            )}
+                            {visitor.tenant_name}
+                          </div>
                         </TableCell>
                         <TableCell>{visitor.age || "-"}</TableCell>
                         <TableCell className="hidden sm:table-cell">{visitor.barangay || "-"}</TableCell>
