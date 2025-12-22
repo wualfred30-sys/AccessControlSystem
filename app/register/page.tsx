@@ -669,12 +669,11 @@ export default function RegisterPage() {
               email: formData.email || null,
               is_resident: isResident,
               id_photo_url: idPhotoUrl,
-              guardian_id: isMinor && guardianId ? guardianId : null,
+              guardian_id: isMinor && guardianId && guardianId.trim() !== "" ? guardianId : null,
               is_dependent: isDependent,
               visit_count: 1,
               is_merchant: isMerchant,
-              country_of_origin: countryOfOrigin || null,
-              guardian_id: guardianId,
+              country_of_origin: countryOfOrigin && countryOfOrigin.trim() !== "" ? countryOfOrigin : null,
             },
           ])
           .select()
