@@ -1,7 +1,6 @@
 "use server"
 
-import { generateObject } from "ai"
-import { openai } from "@ai-sdk/openai"
+import OpenAI from "openai"
 import { z } from "zod"
 
 const IdValidationSchema = z.object({
@@ -53,6 +52,10 @@ export async function scanID(base64Image: string): Promise<{
   usedFallback?: boolean
 }> {
   try {
+    const client = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+    })
+
     const systemPrompt = `You are an ID Scanner and Validator for a Visitor Registration System.
 
 STEP 1 - VALIDATION:
@@ -82,59 +85,66 @@ Extract these fields:
 - date_of_birth: Convert to YYYY-MM-DD format
 - city_municipality: The city or municipality name
 - barangay: The barangay name or number
-- raw_address: The complete address text`
+- raw_address: The complete address text
+
+Return valid JSON that matches this structure.`
 
     let result
-    let usedFallback = false
+    const usedFallback = false
 
     try {
-      result = await generateObject({
-        model: openai("gpt-4o-mini"),
-        schema: IdValidationSchema,
-        temperature: 0,
+      const response = await client.beta.messages.create({
+        model: "gpt-4o-mini",
+        max_tokens: 1024,
+        system: systemPrompt,
         messages: [
-          { role: "system", content: systemPrompt },
           {
             role: "user",
             content: [
-              { type: "text", text: "Validate this image and extract ID information if valid." },
+              {
+                type: "text",
+                text: "Validate this image and extract ID information if valid. Return ONLY valid JSON with these fields: valid_id (boolean), full_name (string or null), date_of_birth (string in YYYY-MM-DD format or null), city_municipality (string or null), barangay (string or null), raw_address (string or null).",
+              },
               {
                 type: "image",
-                image: base64Image,
-                experimental_providerMetadata: { openai: { imageDetail: "low" } },
+                source: {
+                  type: "base64",
+                  media_type: "image/jpeg",
+                  data: base64Image,
+                },
               },
             ],
           },
         ],
       })
-    } catch (primaryError) {
-      console.error("[v0] gpt-4o-mini failed, trying gpt-4o:", primaryError)
-      usedFallback = true
 
-      result = await generateObject({
-        model: openai("gpt-4o"),
-        schema: IdValidationSchema,
-        temperature: 0,
-        messages: [
-          { role: "system", content: systemPrompt },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: "Validate this image and extract ID information if valid." },
-              {
-                type: "image",
-                image: base64Image,
-                experimental_providerMetadata: { openai: { imageDetail: "low" } },
-              },
-            ],
-          },
-        ],
-      })
+      // Parse the response
+      const textContent = response.content.find((block) => block.type === "text")
+      if (!textContent || textContent.type !== "text") {
+        throw new Error("No text response from OpenAI")
+      }
+
+      // Extract JSON from response
+      const jsonMatch = textContent.text.match(/\{[\s\S]*\}/)
+      if (!jsonMatch) {
+        throw new Error("Could not parse JSON from response")
+      }
+
+      const parsedData = JSON.parse(jsonMatch[0])
+      result = {
+        valid_id: parsedData.valid_id ?? false,
+        full_name: parsedData.full_name ?? undefined,
+        date_of_birth: parsedData.date_of_birth ?? undefined,
+        city_municipality: parsedData.city_municipality ?? undefined,
+        barangay: parsedData.barangay ?? undefined,
+        raw_address: parsedData.raw_address ?? undefined,
+      }
+    } catch (primaryError) {
+      console.error("[v0] OpenAI API error:", primaryError)
+      throw primaryError
     }
 
-    const { object } = result
-
-    if (!object.valid_id) {
+    if (!result.valid_id) {
       return {
         success: false,
         error: "Invalid Document: Please scan a valid government-issued ID card.",
@@ -150,18 +160,18 @@ Extract these fields:
       }
     }
 
-    const calculatedAge = object.date_of_birth ? calculateAge(object.date_of_birth) : null
+    const calculatedAge = result.date_of_birth ? calculateAge(result.date_of_birth) : null
 
     return {
       success: true,
       data: {
         valid_id: true,
-        full_name: object.full_name || null,
-        date_of_birth: object.date_of_birth || null,
+        full_name: result.full_name || null,
+        date_of_birth: result.date_of_birth || null,
         calculated_age: calculatedAge,
-        city_municipality: object.city_municipality || null,
-        barangay: object.barangay || null,
-        raw_address: object.raw_address || null,
+        city_municipality: result.city_municipality || null,
+        barangay: result.barangay || null,
+        raw_address: result.raw_address || null,
       },
       usedFallback,
     }
