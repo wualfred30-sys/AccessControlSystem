@@ -93,11 +93,14 @@ Return valid JSON that matches this structure.`
     const usedFallback = false
 
     try {
-      const response = await client.beta.messages.create({
+      const response = await client.chat.completions.create({
         model: "gpt-4o-mini",
         max_tokens: 1024,
-        system: systemPrompt,
         messages: [
+          {
+            role: "system",
+            content: systemPrompt,
+          },
           {
             role: "user",
             content: [
@@ -106,11 +109,9 @@ Return valid JSON that matches this structure.`
                 text: "Validate this image and extract ID information if valid. Return ONLY valid JSON with these fields: valid_id (boolean), full_name (string or null), date_of_birth (string in YYYY-MM-DD format or null), city_municipality (string or null), barangay (string or null), raw_address (string or null).",
               },
               {
-                type: "image",
-                source: {
-                  type: "base64",
-                  media_type: "image/jpeg",
-                  data: base64Image,
+                type: "image_url",
+                image_url: {
+                  url: `data:image/jpeg;base64,${base64Image}`,
                 },
               },
             ],
@@ -118,14 +119,12 @@ Return valid JSON that matches this structure.`
         ],
       })
 
-      // Parse the response
-      const textContent = response.content.find((block) => block.type === "text")
-      if (!textContent || textContent.type !== "text") {
+      const textContent = response.choices[0]?.message?.content
+      if (!textContent) {
         throw new Error("No text response from OpenAI")
       }
 
-      // Extract JSON from response
-      const jsonMatch = textContent.text.match(/\{[\s\S]*\}/)
+      const jsonMatch = textContent.match(/\{[\s\S]*\}/)
       if (!jsonMatch) {
         throw new Error("Could not parse JSON from response")
       }
