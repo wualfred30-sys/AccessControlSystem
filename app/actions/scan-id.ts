@@ -1,6 +1,7 @@
 "use server"
 
 import { generateObject } from "ai"
+import { openai } from "@ai-sdk/openai"
 import { z } from "zod"
 
 const IdValidationSchema = z.object({
@@ -88,7 +89,7 @@ Extract these fields:
 
     try {
       result = await generateObject({
-        model: "openai/gpt-5-nano",
+        model: openai("gpt-4o-mini"),
         schema: IdValidationSchema,
         temperature: 0,
         messages: [
@@ -107,11 +108,11 @@ Extract these fields:
         ],
       })
     } catch (primaryError) {
-      console.error("[v0] gpt-5-nano failed, trying gpt-4o-mini:", primaryError)
+      console.error("[v0] gpt-4o-mini failed, trying gpt-4o:", primaryError)
       usedFallback = true
 
       result = await generateObject({
-        model: "openai/gpt-4o-mini",
+        model: openai("gpt-4o"),
         schema: IdValidationSchema,
         temperature: 0,
         messages: [
