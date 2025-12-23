@@ -56,6 +56,15 @@ export async function scanID(base64Image: string): Promise<{
       apiKey: process.env.OPENAI_API_KEY,
     })
 
+    let imageUrl: string
+    if (base64Image.startsWith("data:")) {
+      // Already a data URL, use as-is
+      imageUrl = base64Image
+    } else {
+      // Raw base64, add prefix
+      imageUrl = `data:image/jpeg;base64,${base64Image}`
+    }
+
     const systemPrompt = `You are an ID Scanner and Validator for a Visitor Registration System.
 
 STEP 1 - VALIDATION:
@@ -111,7 +120,7 @@ Return valid JSON that matches this structure.`
               {
                 type: "image_url",
                 image_url: {
-                  url: `data:image/jpeg;base64,${base64Image}`,
+                  url: imageUrl,
                 },
               },
             ],
