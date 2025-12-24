@@ -115,13 +115,13 @@ export default function HomePage() {
 
       <div className="flex-1 p-4 pb-32 flex flex-col items-center justify-start pt-6 relative z-10">
         <div className="mx-auto max-w-md w-full space-y-4">
-          <div className="flex justify-center">
+          <div className="flex justify-center items-center">
             <Image
               src="/logo.png"
               alt="Mabalacat Christmas Festival 2025"
-              width={320}
-              height={320}
-              className="w-64 h-64 sm:w-80 sm:h-80 object-contain"
+              width={1365}
+              height={1024}
+              className="w-full max-w-[1092px] h-auto object-contain"
               priority
             />
           </div>
