@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback, useEffect, useRef } from "react"
 import {
   ArrowLeft,
   Camera,
@@ -52,7 +52,7 @@ interface Analytics {
   barangayBreakdown: { barangay: string; count: number }[]
 }
 
-export default function SentryPage() {
+export default function SentryDashboard() {
   const [scanResult, setScanResult] = useState<ScanResult>({ status: "idle" })
   const [visitors, setVisitors] = useState<Tenant[]>([])
   const [filteredVisitors, setFilteredVisitors] = useState<Tenant[]>([])
@@ -65,10 +65,37 @@ export default function SentryPage() {
   const [selectedVisitorDependents, setSelectedVisitorDependents] = useState<Tenant[]>([])
   const [selectedVisitorGuardian, setSelectedVisitorGuardian] = useState<Tenant | null>(null)
   const [totalAllTimeCount, setTotalAllTimeCount] = useState<number>(0)
+  const [page, setPage] = useState(0)
+  const [hasMore, setHasMore] = useState(true)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const observerRef = useRef<IntersectionObserver | null>(null)
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
+  const PAGE_SIZE = 50
 
   useEffect(() => {
-    fetchVisitors()
+    fetchVisitors(0, true)
   }, [])
+
+  useEffect(() => {
+    if (observerRef.current) observerRef.current.disconnect()
+
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !isLoadingMore && !isLoadingVisitors) {
+          loadMoreVisitors()
+        }
+      },
+      { threshold: 0.1 },
+    )
+
+    if (loadMoreRef.current) {
+      observerRef.current.observe(loadMoreRef.current)
+    }
+
+    return () => {
+      if (observerRef.current) observerRef.current.disconnect()
+    }
+  }, [hasMore, isLoadingMore, isLoadingVisitors, page])
 
   useEffect(() => {
     let filtered = visitors
@@ -147,22 +174,33 @@ export default function SentryPage() {
     fetchRelatedVisitors()
   }, [selectedVisitor])
 
-  const fetchVisitors = async () => {
-    setIsLoadingVisitors(true)
+  const fetchVisitors = async (pageNum = 0, reset = false) => {
+    if (reset) {
+      setIsLoadingVisitors(true)
+      setPage(0)
+    }
+
     const supabase = createClient()
+    const from = pageNum * PAGE_SIZE
+    const to = from + PAGE_SIZE - 1
 
     const { data, error } = await supabase
       .from("tenants")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(1000)
+      .range(from, to)
 
     const { count, error: countError } = await supabase.from("tenants").select("*", { count: "exact", head: true })
 
     if (error) {
       console.log("[v0] Error fetching visitors:", error)
     } else {
-      setVisitors(data || [])
+      if (reset) {
+        setVisitors(data || [])
+      } else {
+        setVisitors((prev) => [...prev, ...(data || [])])
+      }
+      setHasMore((data?.length || 0) === PAGE_SIZE)
     }
 
     if (!countError && count !== null) {
@@ -170,6 +208,15 @@ export default function SentryPage() {
     }
 
     setIsLoadingVisitors(false)
+    setIsLoadingMore(false)
+  }
+
+  const loadMoreVisitors = () => {
+    if (isLoadingMore || !hasMore) return
+    setIsLoadingMore(true)
+    const nextPage = page + 1
+    setPage(nextPage)
+    fetchVisitors(nextPage, false)
   }
 
   const handleScan = useCallback(
@@ -735,6 +782,19 @@ export default function SentryPage() {
                     ))}
                   </TableBody>
                 </Table>
+                <div ref={loadMoreRef} className="py-4 flex justify-center">
+                  {isLoadingMore && (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                      <span>Loading more visitors...</span>
+                    </div>
+                  )}
+                  {!hasMore && visitors.length > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      All {totalAllTimeCount.toLocaleString()} visitors loaded
+                    </p>
+                  )}
+                </div>
               </div>
             )}
           </CardContent>
