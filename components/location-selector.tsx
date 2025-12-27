@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Label } from "@/components/ui/label"
-import { type PhilippinesData, findBarangayInCity } from "@/lib/location-utils"
+import { type PhilippinesData } from "@/lib/location-utils"
 
 interface FlatCity {
   cityName: string
@@ -25,11 +25,9 @@ interface LocationSelectorProps {
     cityMunicipality: string
     barangay: string
   }) => void
-  initialCity?: string
-  initialBarangay?: string
 }
 
-export function LocationSelector({ onLocationChange, initialCity, initialBarangay }: LocationSelectorProps) {
+export function LocationSelector({ onLocationChange }: LocationSelectorProps) {
   const [isLoading, setIsLoading] = React.useState(true)
 
   const [allCities, setAllCities] = React.useState<FlatCity[]>([])
@@ -77,41 +75,6 @@ export function LocationSelector({ onLocationChange, initialCity, initialBaranga
     }
     loadData()
   }, [])
-
-  React.useEffect(() => {
-    if (!initialCity || allCities.length === 0) return
-
-    console.log("[v0] OCR City received:", initialCity, "Barangay:", initialBarangay)
-
-    // Search for city match (case-insensitive, partial match)
-    const normalizedSearch = initialCity
-      .toLowerCase()
-      .replace(/city of |city/gi, "")
-      .trim()
-    const matchedCity = allCities.find((c) => {
-      const normalizedCity = c.cityName
-        .toLowerCase()
-        .replace(/city of |city/gi, "")
-        .trim()
-      return normalizedCity.includes(normalizedSearch) || normalizedSearch.includes(normalizedCity)
-    })
-
-    if (matchedCity) {
-      console.log("[v0] Found city match:", matchedCity.cityName)
-      setSelectedCity(matchedCity)
-
-      // If we have a barangay from OCR, find it in the list
-      if (initialBarangay) {
-        const matchedBarangay = findBarangayInCity(initialBarangay, matchedCity.barangays)
-        if (matchedBarangay) {
-          console.log("[v0] Found barangay match:", matchedBarangay)
-          setSelectedBarangay(matchedBarangay)
-        }
-      }
-    } else {
-      console.log("[v0] No city match found for:", initialCity)
-    }
-  }, [initialCity, initialBarangay, allCities])
 
   React.useEffect(() => {
     onLocationChange({

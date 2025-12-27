@@ -205,9 +205,6 @@ export default function RegisterPage() {
     agreed: false, // Added for privacy agreement
   })
 
-  const [ocrCity, setOcrCity] = useState<string | undefined>(undefined)
-  const [ocrBarangay, setOcrBarangay] = useState<string | undefined>(undefined)
-
   const isResident = formData.cityMunicipality.toLowerCase().includes("mabalacat")
 
   const emailRequired = isReturningVisitor && visitCount >= 1
@@ -524,13 +521,11 @@ export default function RegisterPage() {
           date_of_birth: "",
           street: "",
         }))
-        setOcrCity(undefined)
-        setOcrBarangay(undefined)
         return
       }
 
       if (result.data) {
-        const { full_name, calculated_age, date_of_birth, city_municipality, barangay, raw_address } = result.data
+        const { full_name, calculated_age, date_of_birth, raw_address } = result.data
 
         if (calculated_age !== null && calculated_age <= 17) {
           setIsMinor(true)
@@ -556,16 +551,7 @@ export default function RegisterPage() {
           checkReturningVisitor(full_name, date_of_birth || "")
         }
 
-        if (city_municipality) {
-          setScanProgress("Looking up city...")
-          setOcrCity(city_municipality)
-        }
-
-        if (barangay) {
-          setOcrBarangay(barangay)
-        }
-
-        if (!full_name && !calculated_age && !city_municipality) {
+        if (!full_name && !calculated_age) {
           setError("Could not extract data from ID. Please fill in manually.")
         }
 
@@ -1195,11 +1181,7 @@ export default function RegisterPage() {
                 <Label className="text-base font-semibold mb-3 block">
                   Address <span className="text-destructive">*</span>
                 </Label>
-                <LocationSelector
-                  onLocationChange={handleLocationChange}
-                  initialCity={ocrCity}
-                  initialBarangay={ocrBarangay}
-                />
+                <LocationSelector onLocationChange={handleLocationChange} />
               </div>
 
               <div className="space-y-2">
