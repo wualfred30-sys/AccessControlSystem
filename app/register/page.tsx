@@ -551,10 +551,6 @@ export default function RegisterPage() {
           checkReturningVisitor(full_name, date_of_birth || "")
         }
 
-        if (!full_name && !calculated_age) {
-          setError("Could not extract data from ID. Please fill in manually.")
-        }
-
         setIdScanned(true)
       }
     } catch (err) {
