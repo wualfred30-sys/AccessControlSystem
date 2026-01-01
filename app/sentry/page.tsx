@@ -116,33 +116,47 @@ export default function SentryDashboard() {
   }, [visitors, searchQuery, filterType])
 
   useEffect(() => {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    const fetchTodayAnalytics = async () => {
+      const supabase = createClient()
+      const today = new Date()
+      const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+      const startOfTomorrow = new Date(startOfToday)
+      startOfTomorrow.setDate(startOfTomorrow.getDate() + 1)
 
-    const visitorsToday = visitors.filter((v) => {
-      if (!v.created_at) return false
-      const visitorDate = new Date(v.created_at)
-      visitorDate.setHours(0, 0, 0, 0)
-      return visitorDate.getTime() === today.getTime()
-    })
+      // Fetch total count for today
+      const { count: todayCount, error: countError } = await supabase
+        .from("tenants")
+        .select("*", { count: "exact", head: true })
+        .gte("created_at", startOfToday.toISOString())
+        .lt("created_at", startOfTomorrow.toISOString())
 
-    const barangayCounts: Record<string, number> = {}
-    visitorsToday.forEach((v) => {
-      const brgy = v.barangay || "Unknown"
-      barangayCounts[brgy] = (barangayCounts[brgy] || 0) + 1
-    })
+      // Fetch barangay breakdown for today
+      const { data: barangayData, error: barangayError } = await supabase
+        .from("tenants")
+        .select("barangay")
+        .gte("created_at", startOfToday.toISOString())
+        .lt("created_at", startOfTomorrow.toISOString())
 
-    const barangayBreakdown = Object.entries(barangayCounts)
-      .map(([barangay, count]) => ({ barangay, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5)
+      const barangayCounts: Record<string, number> = {}
+      barangayData?.forEach((v) => {
+        const brgy = v.barangay || "Unknown"
+        barangayCounts[brgy] = (barangayCounts[brgy] || 0) + 1
+      })
 
-    setAnalytics({
-      totalToday: visitorsToday.length,
-      totalAllTime: totalAllTimeCount,
-      barangayBreakdown,
-    })
-  }, [visitors, totalAllTimeCount])
+      const barangayBreakdown = Object.entries(barangayCounts)
+        .map(([barangay, count]) => ({ barangay, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5)
+
+      setAnalytics({
+        totalToday: todayCount || 0,
+        totalAllTime: totalAllTimeCount,
+        barangayBreakdown,
+      })
+    }
+
+    fetchTodayAnalytics()
+  }, [totalAllTimeCount])
 
   useEffect(() => {
     if (!selectedVisitor) {
