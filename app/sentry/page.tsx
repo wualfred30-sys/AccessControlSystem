@@ -70,7 +70,7 @@ export default function SentryDashboard() {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const observerRef = useRef<IntersectionObserver | null>(null)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
-  const PAGE_SIZE = 50
+  const PAGE_SIZE = 100
 
   useEffect(() => {
     fetchVisitors(0, true)
@@ -217,6 +217,43 @@ export default function SentryDashboard() {
     const nextPage = page + 1
     setPage(nextPage)
     fetchVisitors(nextPage, false)
+  }
+
+  const loadAllVisitors = async () => {
+    setIsLoadingMore(true)
+    const supabase = createClient()
+
+    let allVisitors: Tenant[] = []
+    let from = 0
+    const batchSize = 1000
+    let keepFetching = true
+
+    while (keepFetching) {
+      const { data, error } = await supabase
+        .from("tenants")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .range(from, from + batchSize - 1)
+
+      if (error) {
+        console.log("[v0] Error loading visitors batch:", error)
+        keepFetching = false
+      } else if (data && data.length > 0) {
+        allVisitors = [...allVisitors, ...data]
+        from += batchSize
+        // If we got less than batchSize, we've reached the end
+        if (data.length < batchSize) {
+          keepFetching = false
+        }
+      } else {
+        keepFetching = false
+      }
+    }
+
+    setVisitors(allVisitors)
+    setHasMore(false)
+    setTotalAllTimeCount(allVisitors.length)
+    setIsLoadingMore(false)
   }
 
   const handleScan = useCallback(
@@ -624,7 +661,7 @@ export default function SentryDashboard() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2">
                 <BarChart3 className="h-4 w-4" />
                 Top Barangays Today
               </CardTitle>
@@ -782,11 +819,21 @@ export default function SentryDashboard() {
                     ))}
                   </TableBody>
                 </Table>
-                <div ref={loadMoreRef} className="py-4 flex justify-center">
+                <div ref={loadMoreRef} className="py-4 flex flex-col items-center gap-2">
                   {isLoadingMore && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                       <span>Loading more visitors...</span>
+                    </div>
+                  )}
+                  {hasMore && !isLoadingMore && (
+                    <div className="flex items-center gap-3">
+                      <Button variant="outline" size="sm" onClick={() => loadMoreVisitors()}>
+                        Load More
+                      </Button>
+                      <Button variant="secondary" size="sm" onClick={() => loadAllVisitors()}>
+                        Load All ({totalAllTimeCount.toLocaleString()} total)
+                      </Button>
                     </div>
                   )}
                   {!hasMore && visitors.length > 0 && (
